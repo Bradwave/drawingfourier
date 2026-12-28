@@ -34,7 +34,7 @@
                 <p>Create una copia della tela p5.js su cui avete implementato la visualizzazione dei polinomi trigonometrici (vedi <a href="in-cammino-con-p5.html">Parte 3 — In cammino con p5.js!</a>).</p>
 
                 <ol>
-                    <li>Tramite l'applicazione drawxy.matephis.com, create un disegno a piacere. Nella sezione <em>DFT Analysis</em> copiate i corrispondenti valori di <code>v</code>, <code>R</code> e <code>phi</code> (che sono stati calcolati tramite una trasformata di Fourier) e incollateli nell'editor. Selezionate il maggior numero possibile di coefficienti di Fourier.</li>
+                    <li>Tramite l'applicazione <a href="https://bradwave.github.io/fourier-tools/drawxy/" target="_blank">drawxy</a>, create un disegno a piacere. Nella sezione <em>DFT Analysis</em> copiate i corrispondenti valori di <code>v</code>, <code>R</code> e <code>phi</code> (che sono stati calcolati tramite una trasformata di Fourier) e incollateli nell'editor. Selezionate il maggior numero possibile di coefficienti di Fourier.</li>
                     <li>Adattate il codice in modo da visualizzare il polinomio trigonometrico definito da <code>v</code>, <code>R</code> e <code>phi</code>. <em><strong>Suggerimento:</strong></em> come centro di rotazione si usa il punto di coordinate \((R_0 \cos(\varphi_0), R_0 \sin(\varphi_0))\).</li>
                 </ol>
 
@@ -65,7 +65,7 @@ if (Math.abs(v[i]) < maxSpeed + 1) {
 
 
                 <h2 id="ingranaggio">Dentro l'ingranaggio</h2>
-                <p>Cerchiamo ora di capire come funziona l'applicazione drawxy.matephis.com, implementando noi stessi la trasformata di Fourier.</p>
+                <p>Cerchiamo ora di capire come funziona l'applicazione <a href="https://bradwave.github.io/fourier-tools/drawxy/" target="_blank">drawxy</a>, implementando noi stessi la trasformata di Fourier.</p>
                 <p>La procedura generale da seguire è la seguente:</p>
                 <ul>
                     <li>partiamo dalle coordinate <code>drawingX</code> e <code>drawingY</code> di una particolare figura;</li>
