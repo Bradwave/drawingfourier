@@ -701,7 +701,7 @@ const figures = {
             ['}', '']
         ];
         figure.innerHTML = head('Una riga alla volta', `<button type="button" class="icon-btn back" title="Indietro" aria-label="Indietro">${icon('back')}</button><button type="button" class="icon-btn onward" title="Avanti" aria-label="Avanti">${icon('next')}</button>`) +
-            `<ol class="steps">${LINES.map(([code, note]) => `<li><code>${code.replace('<', '&lt;').replace('FIRST', '<input type="number" value="3" step="1" aria-label="Valore di a">')}</code>${note ? `<small>// ${note}</small>` : ''}</li>`).join('')}</ol>`;
+            `<ol class="steps">${LINES.map(([code, note]) => `<li><code>${ink(code).replace('FIRST', '<input type="number" value="3" step="1" aria-label="Valore di a">')}</code>${note ? `<small>// ${note}</small>` : ''}</li>`).join('')}</ol>`;
         const says = figure.querySelector('.kind'), rows = figure.querySelectorAll('.steps li'), first = figure.querySelector('.steps input');
         const back = figure.querySelector('.back'), onward = figure.querySelector('.onward');
         let step = 0, story;

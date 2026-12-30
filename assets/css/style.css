@@ -617,20 +617,53 @@ pre code {
     background: var(--bg);
 }
 
-.hljs-keyword,
-.hljs-literal,
-.hljs-title {
-    color: var(--ink);
+.word,
+.name {
     font-weight: 700;
+    color: var(--ink);
 }
 
-.hljs-number,
-.hljs-string {
+.value {
     color: var(--accent);
 }
 
-.hljs-comment {
+.remark,
+.sign {
     color: var(--muted);
+}
+
+/* Line numbers, and a thin guide for each indent */
+.numbered {
+    counter-reset: line;
+}
+
+.line-of-code {
+    counter-increment: line;
+}
+
+.line-of-code::before {
+    content: counter(line);
+    display: inline-block;
+    width: 2ch;
+    margin-right: 2ch;
+    text-align: right;
+    color: var(--thumb);
+}
+
+.line-of-code i {
+    padding-block: 0.1em;
+    font-style: normal;
+    box-shadow: inset 1px 0 var(--border);
+}
+
+.line-of-code.here::before {
+    color: var(--ink);
+}
+
+.line-of-code.wrong::before {
+    font-weight: 700;
+    color: var(--accent);
+    box-shadow: calc(-0.5 * var(--inset)) 0 var(--bg), calc(-0.5 * var(--inset) - 3px) 0 var(--accent);
 }
 
 /* Hints and solutions */
@@ -1038,23 +1071,48 @@ main > .goals li {
 
 /* Code to edit and run */
 .editor {
-    display: block;
+    display: grid;
+    border-top: 1px solid var(--border);
+}
+
+.editor > * {
+    grid-area: 1 / 1;
     width: 100%;
+    min-width: 0;
     min-height: 9rem;
+    max-height: 26rem;
     margin: 0;
     padding: 0.7rem var(--inset);
     border: 0;
-    border-top: 1px solid var(--border);
-    border-radius: 0;
-    background: var(--bg);
     font: 0.8rem/1.6 var(--mono);
+    letter-spacing: 0;
     white-space: pre;
     tab-size: 2;
     color: var(--text);
+}
+
+.editor pre {
+    padding-bottom: 1.4rem; /* room for the scrollbar of the text area */
+    overflow: hidden;
+}
+
+.editor textarea {
+    display: block;
+    height: 100%;
+    padding-left: calc(var(--inset) + 4ch); /* the numbers */
+    border-radius: 0;
+    background: none;
+    color: transparent;
+    caret-color: var(--ink);
     resize: none;
 }
 
-.editor:focus-visible {
+.editor ::selection {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    color: transparent;
+}
+
+.editor textarea:focus-visible {
     outline-offset: -2px;
 }
 
@@ -1154,7 +1212,7 @@ main > .goals li {
         min-width: 2.1rem;
     }
 
-    .editor,
+    .editor > *,
     .fields input {
         font-size: 16px;
     }
@@ -1280,12 +1338,9 @@ main > .goals li {
 }
 
 .steps code {
-    padding: 0;
-    border: 0;
-    background: none;
     font-size: inherit;
     white-space: pre;
-    color: var(--ink);
+    color: var(--text);
 }
 
 .steps small {

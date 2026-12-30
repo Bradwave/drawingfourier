@@ -11,7 +11,13 @@ const REPORT = `(first => {
         lines.push(words.map(w => typeof w === 'object' ? JSON.stringify(w) : String(w)).join(' '));
         if (lines.length > 100) lines.shift();
     };
-    window.addEventListener('error', e => { lines.push('!' + (e.lineno > first ? 'Riga ' + (e.lineno - first) + ': ' : '') + e.message); });
+    const wrong = (line, message) => {
+        const text = '!' + (line > first ? 'Riga ' + (line - first) + ': ' : '') + String(message).replace(/^Uncaught /, '');
+        if (lines[lines.length - 1] !== text) lines.push(text); // draw() can repeat it at every frame
+    };
+    window.addEventListener('error', e => wrong(e.lineno, e.message));
+    // p5.js calls setup() from a promise, so its errors come this way, with the line in the stack
+    window.addEventListener('unhandledrejection', e => wrong(+(String(e.reason && e.reason.stack).match(/srcdoc:(\\d+)/) || [])[1], e.reason));
     let sent = '';
     setInterval(() => {
         const text = lines.join('\\n');
@@ -30,24 +36,33 @@ for (const figure of document.querySelectorAll('[data-code]')) {
             <button type="button" class="icon-btn copy-code" title="Copia" aria-label="Copia">${icon('copy')}</button>
             <button type="button" class="icon-btn again" title="Torna al codice iniziale" aria-label="Torna al codice iniziale">${icon('again')}</button>
         </div>
-        <textarea class="editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Codice"></textarea>
+        <div class="editor"><pre class="numbered" aria-hidden="true"></pre><textarea wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Codice"></textarea></div>
         <iframe class="stage" sandbox="allow-scripts" title="Risultato"></iframe>
         <pre class="console" aria-label="Console"></pre>`;
-    const editor = figure.querySelector('.editor'), stage = figure.querySelector('.stage'), output = figure.querySelector('.console');
+    const editor = figure.querySelector('textarea'), inked = figure.querySelector('.editor pre'), stage = figure.querySelector('.stage'), output = figure.querySelector('.console');
 
-    const fit = () => {
-        const lines = editor.value.split('\n').length;
-        editor.style.height = Math.min(26, Math.max(6, lines) * 1.6 + 2) * 0.8 + 'rem';
+    // The text area only takes the typing: what is seen is the same text under it, inked. It also gives the height
+    const follow = () => { inked.scrollTop = editor.scrollTop; inked.scrollLeft = editor.scrollLeft; };
+    const draw = () => { inked.innerHTML = inkLines(editor.value); follow(); };
+    const lineAt = position => editor.value.slice(0, position).split('\n').length - 1;
+    const mark = () => {
+        inked.querySelector('.here')?.classList.remove('here');
+        if (document.activeElement === editor) inked.children[lineAt(editor.selectionStart)]?.classList.add('here');
     };
     editor.value = store.get(name) || start;
-    fit();
+    draw();
+    editor.addEventListener('scroll', follow);
+    editor.addEventListener('blur', mark);
+    document.addEventListener('selectionchange', mark);
     editor.addEventListener('input', () => {
         store.set(name, editor.value === start ? null : editor.value);
-        fit();
+        draw();
+        mark();
     });
 
     const run = () => {
         output.textContent = '';
+        inked.querySelector('.wrong')?.classList.remove('wrong');
         const code = editor.value.replaceAll('</script', '<\\/script');
         const draws = /\bfunction\s+(setup|draw)\b/.test(code);
         stage.classList.toggle('on', draws);
@@ -95,7 +110,10 @@ for (const figure of document.querySelectorAll('[data-code]')) {
             output.replaceChildren(...e.data.text.split('\n').flatMap(line => {
                 const where = line.match(/^!Riga (\d+)/), part = document.createElement(where ? 'button' : line.startsWith('!') ? 'b' : 'span');
                 part.textContent = line.replace(/^!/, '');
-                if (where) part.addEventListener('click', () => goTo(+where[1]));
+                if (where) {
+                    part.addEventListener('click', () => goTo(+where[1]));
+                    if (!inked.querySelector('.wrong')) inked.children[where[1] - 1]?.classList.add('wrong');
+                }
                 return [part, '\n'];
             }));
             output.scrollTop = output.scrollHeight;
