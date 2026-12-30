@@ -1,275 +1,35 @@
-// The figures to play with. Each <figure data-figure="name"> is filled by figures[name]:
-//   disegno      draw a line, and rotating points draw it again
-//   confronto    the same drawing, with N joined points and with N rotating points
+// The figures to play with. Each <figure data-figure="name"> is filled by figures[name], with the tools of canvas.js.
+// Part 1
 //   moto         move a point in the plane, and see x and y against time
+//   verticale    a vertical line over the drawing, and the points where they meet
 //   prova        type x(t) and y(t), and see the drawing; with data-target, over a drawing to match
+//   congettura   sketch x and y against time for a rotating point, then compare
 //   spirografo   points rotating around points, with a slider for each number
 //   sfida        the same, with a drawing to match
+//   elenchi      the same, with the lists R, v and phi to type, as on Desmos
+// Part 2
+//   disegno      draw a line, and rotating points draw it again
+//   raggi        a bar for each rotating point, to turn on and off
+//   base         a vector as a sum of two vectors of a base, that can turn
+//   confronto    the same drawing, with N joined points and with N rotating points
+// Part 3
 //   tela         the coordinates of a p5.js canvas
-//   vettore      a JavaScript array, to push and pop
-//   baricentro   how the DFT finds one coefficient
-
-const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
-const TURN = 2 * Math.PI;
-
-// ---------- The drawing: a closed line, the same in every figure and in every lesson ----------
-
-const SAMPLES = 256;    // points kept of a drawing, evenly spaced, with x and y from -1 to 1
-const MOUNTAIN = [[-1, -0.5], [-0.62, 0.05], [-0.5, -0.05], [-0.12, 0.66], [0.02, 0.36], [0.13, 0.47], [0.44, -0.04], [0.56, 0.1], [1, -0.5]];
-
-let drawing, terms;
-
-function setDrawing(points, keep = true) {
-    drawing = resample(points, SAMPLES);
-    terms = dft(drawing);
-    if (keep) store.set('disegno', points === MOUNTAIN ? null : drawing.map(p => p.map(c => +c.toFixed(3))));
-    document.dispatchEvent(new Event('drawing'));
-}
-
-// The same closed line, with n points at the same distance from one another
-function resample(points, n) {
-    const closed = [...points, points[0]];
-    const lengths = closed.map((p, i) => i ? Math.hypot(p[0] - closed[i - 1][0], p[1] - closed[i - 1][1]) : 0);
-    const step = lengths.reduce((a, b) => a + b, 0) / n;
-    const result = [];
-    let i = 1, before = 0;
-    for (let k = 0; k < n; k++) {
-        while (i < closed.length - 1 && before + lengths[i] < k * step) before += lengths[i++];
-        const r = lengths[i] ? Math.min(1, (k * step - before) / lengths[i]) : 0;
-        result.push([0, 1].map(c => closed[i - 1][c] + r * (closed[i][c] - closed[i - 1][c])));
-    }
-    return result;
-}
-
-// Discrete Fourier transform, as in part 4: a rotating point { v, R, phi } for each speed, the slowest first
-function dft(points) {
-    const N = points.length, list = [];
-    for (let f = 0; f < N; f++) {
-        let re = 0, im = 0;
-        points.forEach(([x, y], m) => {
-            const a = -TURN * m * f / N, cos = Math.cos(a), sin = Math.sin(a);
-            re += (x * cos - y * sin) / N;
-            im += (x * sin + y * cos) / N;
-        });
-        list.push({ v: f <= N / 2 ? f : f - N, R: Math.hypot(re, im), phi: Math.atan2(im, re) });
-    }
-    return list.sort((a, b) => Math.abs(a.v) - Math.abs(b.v) || b.v - a.v);
-}
-
-// Where the chain of rotating points is at time t: one place for each point of the chain
-function chain(list, t) {
-    let x = 0, y = 0;
-    return list.map(({ v, R, phi }) => [x += R * Math.cos(v * t + phi), y += R * Math.sin(v * t + phi)]);
-}
-
-function trace(list, steps = 600) {
-    return Array.from({ length: steps + 1 }, (_, i) => chain(list, TURN * i / steps).at(-1));
-}
-
-// ---------- Drawing on a canvas ----------
-
-// A canvas as wide as the figure. `ratio` is height / width; draw(ctx, w, h) runs only while it is on screen,
-// at every frame if it is moving, otherwise when something changes
-function sheet(canvas, ratio, draw) {
-    const self = { canvas, moving: false, w: 0, h: 0 };
-    let seen = false, waiting = false;
-
-    self.redraw = () => {
-        if (waiting || !seen) return;
-        waiting = true;
-        requestAnimationFrame(() => {
-            waiting = false;
-            if (!self.w || !seen) return;
-            const ctx = canvas.getContext('2d'), scale = canvas.width / self.w;
-            ctx.setTransform(scale, 0, 0, scale, 0, 0);
-            ctx.clearRect(0, 0, self.w, self.h);
-            draw(ctx, self.w, self.h);
-            if (self.moving) self.redraw();
-        });
-    };
-    new ResizeObserver(() => {
-        const w = canvas.clientWidth;
-        if (!w || w === self.w) return;
-        self.w = w;
-        self.h = Math.round(w * (typeof ratio === 'function' ? ratio(w) : ratio));
-        canvas.style.height = self.h + 'px';
-        canvas.width = w * (devicePixelRatio || 1);
-        canvas.height = self.h * (devicePixelRatio || 1);
-        self.redraw();
-    }).observe(canvas);
-    new IntersectionObserver(entries => {
-        seen = entries.at(-1).isIntersecting;
-        self.redraw();
-    }).observe(canvas);
-    document.addEventListener('themechange', self.redraw);
-    return self;
-}
-
-function path(ctx, points, colour, width = 1.5, close = false) {
-    ctx.beginPath();
-    for (const p of points) ctx.lineTo(p[0], p[1]);
-    if (close) ctx.closePath();
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = width;
-    ctx.lineJoin = ctx.lineCap = 'round';
-    ctx.stroke();
-}
-
-function dot(ctx, [x, y], r, colour) {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, TURN);
-    ctx.fillStyle = colour;
-    ctx.fill();
-}
-
-function ring(ctx, [x, y], r, colour) {
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, TURN);
-    ctx.strokeStyle = colour;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-}
-
-// The circles, the arms and the points of a chain, on the screen
-function drawChain(ctx, places, radii, size) {
-    places.forEach((p, i) => {
-        if (!i) return;
-        const r = radii[i] * size;
-        if (r > 1.5) ring(ctx, places[i - 1], r, fade(C.muted, 0.35));
-    });
-    path(ctx, places, C.ink, 1.2);
-    places.forEach((p, i) => { if (i && radii[i] * size > 3) dot(ctx, places[i - 1], 1.8, C.ink); });
-    dot(ctx, places.at(-1), 4.5, C.accent);
-}
-
-function axes(ctx, w, h, x, y) {
-    path(ctx, [[0, y], [w, y]], C.border, 1);
-    path(ctx, [[x, 0], [x, h]], C.border, 1);
-}
-
-// Time that can be stopped. `period` is how long a full turn takes, in seconds
-function clock(sheets, button, period) {
-    let last = 0;
-    const self = {
-        t: 0,
-        tick() {
-            const now = performance.now();
-            if (self.on) self.t += Math.min(0.1, (now - last) / 1000) * TURN / period;
-            last = now;
-        },
-        play(on) {
-            self.on = on;
-            last = performance.now();
-            for (const s of sheets) { s.moving = on; s.redraw(); }
-            button.innerHTML = icon(on ? 'pause' : 'play');
-            button.title = on ? 'Ferma' : 'Avvia';
-            button.setAttribute('aria-label', button.title);
-        }
-    };
-    button.addEventListener('click', () => self.play(!self.on));
-    return self;
-}
-
-// Where the pointer is, in pixels of the canvas; moves outside are kept on the edge
-function pointer(e, s) {
-    const box = s.canvas.getBoundingClientRect();
-    return [Math.max(0, Math.min(s.w, e.clientX - box.left)), Math.max(0, Math.min(s.h, e.clientY - box.top))];
-}
-
-function head(title, buttons = '') {
-    return `<div class="box-head"><h3>${title}</h3><span class="kind"></span>${buttons}</div>`;
-}
-
-// For each rotating point of the list, a slider for each of its numbers
-const LIMITS = { R: [0, 5, 0.1], v: [-9, 9, 1], phi: [0, 360, 15] };
-function pointSliders(box, list, changed, limits = LIMITS) {
-    const show = (name, value) => name === 'R' ? value.toFixed(1) : name === 'v' ? minus(value) : Math.round(value * 360 / TURN) + '°';
-    box.innerHTML = list.map((p, i) => '<i></i>' + Object.entries(limits).map(([name, [min, max, step]]) =>
-        `<label><span>${name === 'phi' ? 'φ' : name}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${name === 'phi' ? Math.round(p.phi * 360 / TURN) : p[name]}" data-point="${i}" data-name="${name}"><span class="val">${show(name, p[name])}</span></label>`).join('')).join('');
-    box.oninput = e => {
-        const { point, name } = e.target.dataset;
-        const value = name === 'phi' ? e.target.value * TURN / 360 : +e.target.value;
-        list[point][name] = value;
-        e.target.nextElementSibling.textContent = show(name, value);
-        changed();
-    };
-}
-
-const minus = text => String(text).replace('-', '−');
-
-// Two drawings are the same when no point of one is far from the other, however they are run through
-function same(a, b, far) {
-    const near = (from, to) => from.every(([x, y]) => to.some(([u, v]) => Math.abs(x - u) < far && Math.abs(y - v) < far));
-    return near(a, b) && near(b, a);
-}
-
-// A formula in t, as one writes it: 2t + 1, 3cos(-2t), t^2, 1,5 sin(t)/2. Gives a function, or null
-function formula(text) {
-    const words = text.toLowerCase().replace(/(\d),(\d)/g, '$1.$2').replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/²/g, '^2').replace(/π/g, 'pi').replace(/\bsen\b/g, 'sin')
-        .match(/\d+\.?\d*|\.\d+|sin|cos|tan|sqrt|abs|pi|t|\S/g) || [];
-    const CALLS = ['sin', 'cos', 'tan', 'sqrt', 'abs'];
-    let i = 0;
-    const take = word => words[i] === word && ++i;
-    const fail = () => { throw new SyntaxError(text); };
-
-    function sum() {
-        let left = product();
-        for (;;) {
-            const a = left;
-            if (take('+')) { const b = product(); left = t => a(t) + b(t); }
-            else if (take('-')) { const b = product(); left = t => a(t) - b(t); }
-            else return left;
-        }
-    }
-    function product() {
-        let left = signed();
-        for (;;) {
-            const a = left;
-            if (take('*')) { const b = signed(); left = t => a(t) * b(t); }
-            else if (take('/')) { const b = signed(); left = t => a(t) / b(t); }
-            else if (i < words.length && !'+-)^'.includes(words[i])) { const b = power(); left = t => a(t) * b(t); } // 2t, 3cos(t)
-            else return left;
-        }
-    }
-    function signed() {
-        if (take('-')) { const a = signed(); return t => -a(t); }
-        take('+');
-        return power();
-    }
-    function power() {
-        const a = value();
-        if (!take('^')) return a;
-        const b = signed();
-        return t => a(t) ** b(t);
-    }
-    function value() {
-        const word = words[i++];
-        if (word === 't') return t => t;
-        if (word === 'pi') return () => Math.PI;
-        if (word === '(') { const a = sum(); return take(')') ? a : fail(); }
-        if (CALLS.includes(word)) {
-            if (words[i] !== '(') fail();
-            const a = value();
-            return t => Math[word](a(t));
-        }
-        return /^[\d.]/.test(word) ? () => +word : fail();
-    }
-    try {
-        const result = sum();
-        return i === words.length ? result : null;
-    } catch {
-        return null;
-    }
-}
+//   colore       red, green and blue
+//   passi        a program, one line at a time
+//   vettore      a JavaScript array, to push, pop and loop over
+// Part 4
+//   baricentro   how the DFT finds one coefficient, and the drawing they rebuild
+//   moltiplica   the product of two complex numbers
+//   ascolto      which listeners p5.js calls
 
 const PLAY = '<button type="button" class="icon-btn play"></button>';
 
 const figures = {
     disegno(figure) {
-        figure.innerHTML = head(figure.dataset.title || 'Disegnate una linea chiusa', PLAY +
-            `<button type="button" class="icon-btn again" title="Torna alla montagna" aria-label="Torna alla montagna">${icon('again')}</button>`) +
+        figure.innerHTML = head(figure.dataset.title || 'Disegnate una linea chiusa', PLAY) +
             `<canvas class="pad" aria-label="Foglio su cui disegnare"></canvas>
-            <div class="controls"><label class="row"><span>Punti rotanti</span><input type="range" min="1" max="100"><span class="val"></span></label></div>`;
+            <div class="controls with-shapes"><label class="row"><span>Punti rotanti</span><input type="range" min="1" max="100"><span class="val"></span></label>
+            <div class="shapes">${Object.entries(SHAPES).map(([name, points]) => `<button type="button" class="icon-btn" data-shape="${name}" title="${name}" aria-label="${name}"><svg class="ic" viewBox="-1.1 -1.1 2.2 2.2"><polygon points="${points.map(([x, y]) => `${x.toFixed(2)},${(-y).toFixed(2)}`).join(' ')}"/></svg></button>`).join('')}</div></div>`;
         const slider = figure.querySelector('input'), says = figure.querySelector('.kind');
         let stroke = null, used, line, count = 10;
 
@@ -305,39 +65,29 @@ const figures = {
         };
         slider.addEventListener('input', () => { count = fromSlider(+slider.value); update(); });
         document.addEventListener('drawing', () => { time.t = 0; update(); });
-        figure.querySelector('.again').addEventListener('click', () => setDrawing(MOUNTAIN));
+        figure.querySelector('.shapes').addEventListener('click', e => {
+            const button = e.target.closest('button');
+            if (button) setDrawing(SHAPES[button.dataset.shape]);
+        });
 
-        let mark = null;
-        s.canvas.addEventListener('pointerdown', e => {
-            if (stroke) return;
-            e.preventDefault();
-            s.canvas.setPointerCapture(e.pointerId);
-            mark = e.pointerId;
-            stroke = [pointer(e, s)];
-            says.textContent = '';
-            s.redraw();
-        });
-        s.canvas.addEventListener('pointermove', e => {
-            if (e.pointerId !== mark) return;
-            const moves = e.getCoalescedEvents?.() || [];
-            for (const move of moves.length ? moves : [e]) {
-                const p = pointer(move, s), last = stroke.at(-1);
-                if (Math.hypot(p[0] - last[0], p[1] - last[1]) > 3) stroke.push(p);
-            }
-            s.redraw();
-        });
-        for (const type of ['pointerup', 'pointercancel']) {
-            s.canvas.addEventListener(type, e => {
-                if (e.pointerId !== mark) return;
-                mark = null;
+        drag(s, {
+            start() { stroke = []; says.textContent = ''; },
+            move(e) {
+                const moves = e.getCoalescedEvents?.() || [];
+                for (const move of moves.length ? moves : [e]) {
+                    const p = pointer(move, s), last = stroke.at(-1);
+                    if (!last || Math.hypot(p[0] - last[0], p[1] - last[1]) > 3) stroke.push(p);
+                }
+                s.redraw();
+            },
+            end() {
                 const points = stroke.map(([x, y]) => [(x - s.w / 2) / size(), (s.h * 0.54 - y) / size()]);
-                const long = points.length > 8;
                 stroke = null;
-                if (long) setDrawing(points);
+                if (points.length > 8) setDrawing(points);
                 else says.textContent = 'Tenete premuto e disegnate';
                 s.redraw();
-            });
-        }
+            }
+        });
         update();
         time.play(!calm.matches);
     },
@@ -377,17 +127,17 @@ const figures = {
             '<div class="pair"><canvas class="pad" aria-label="Piano in cui muovere il punto"></canvas><canvas aria-label="Grafici x-t e y-t"></canvas></div>';
         const [left, right] = figure.querySelectorAll('canvas');
         const says = figure.querySelector('.kind');
-        let points = [], here = [0, 0], held = null, started = 0, playing = 0, on = false;
+        let points = [], here = [0, 0], held = false, started = 0, playing = 0, on = false;
         const button = figure.querySelector('.play');
 
         const unit = () => plane.w / 11;
         const place = p => [plane.w / 2 + p[0] * unit(), plane.h / 2 - p[1] * unit()];
         const length = () => points.length ? points.at(-1)[2] : 0;
-        const now = () => held !== null ? length() : playing;
+        const now = () => held ? length() : playing;
 
         const step = () => {
             const t = performance.now() / 1000;
-            if (held !== null) {
+            if (held) {
                 if (t - started > LONGEST) release();
                 else points.push([...here, t - started]);
             } else if (on) {
@@ -434,31 +184,29 @@ const figures = {
         const play = yes => {
             on = yes;
             started = performance.now() / 1000 - playing;
-            plane.moving = plots.moving = on || held !== null;
+            plane.moving = plots.moving = on || held;
             plane.redraw();
             plots.redraw();
-            button.hidden = held !== null || !points.length;
+            button.hidden = held || !points.length;
             button.innerHTML = icon(on ? 'pause' : 'play');
             button.title = on ? 'Ferma' : 'Avvia';
             button.setAttribute('aria-label', button.title);
         };
-        const release = () => { held = null; playing = 0; play(points.length > 1); };
-        const move = e => {
-            const [x, y] = pointer(e, plane);
-            here = [(x - plane.w / 2) / unit(), (plane.h / 2 - y) / unit()];
-        };
-        left.addEventListener('pointerdown', e => {
-            e.preventDefault();
-            left.setPointerCapture(e.pointerId);
-            move(e);
-            points = [];
-            held = e.pointerId;
-            playing = 0;
-            play(false);
-            started = performance.now() / 1000;
+        const release = () => { held = false; playing = 0; play(points.length > 1); };
+        drag(plane, {
+            start() {
+                points = [];
+                held = true;
+                playing = 0;
+                play(false);
+                started = performance.now() / 1000;
+            },
+            move(e) {
+                const [x, y] = pointer(e, plane);
+                here = [(x - plane.w / 2) / unit(), (plane.h / 2 - y) / unit()];
+            },
+            end: () => held && release()
         });
-        left.addEventListener('pointermove', e => { if (e.pointerId === held) move(e); });
-        for (const type of ['pointerup', 'pointercancel']) left.addEventListener(type, e => { if (e.pointerId === held) release(); });
         button.addEventListener('click', () => play(!on));
         play(false);
     },
@@ -470,22 +218,8 @@ const figures = {
             `<canvas></canvas><div class="controls"><div class="points"></div></div>
             <div class="controls buttons"><button type="button" class="btn less">Togli un punto</button><button type="button" class="btn more">Aggiungi un punto</button></div>`;
         const rows = figure.querySelector('.points'), less = figure.querySelector('.less'), more = figure.querySelector('.more');
-        let line;
-
-        const s = sheet(figure.querySelector('canvas'), w => w < 500 ? 0.9 : 0.6, (ctx, w, h) => {
-            time.tick();
-            const size = Math.min(w, h) / 2.15 / Math.max(1, list.reduce((sum, p) => sum + p.R, 0));
-            const place = ([x, y]) => [w / 2 + x * size, h / 2 - y * size];
-            axes(ctx, w, h, w / 2, h / 2);
-            const t = time.t % TURN, until = Math.floor(t / TURN * (line.length - 1));
-            const places = [[0, 0], ...chain(list, t)].map(place);
-            path(ctx, line.map(place), fade(C.accent, 0.3), 1.5);
-            path(ctx, [...line.slice(0, until + 1).map(place), places.at(-1)], C.accent, 2);
-            drawChain(ctx, places, [0, ...list.map(p => p.R)], size);
-        });
-        const time = clock([s], figure.querySelector('.play'), 12);
-
-        const update = () => { line = trace(list, 1440); s.redraw(); };
+        const show = chainSheet(figure.querySelector('canvas'), figure.querySelector('.play'));
+        const update = () => show(list);
         const build = () => {
             pointSliders(rows, list, update);
             less.disabled = list.length < 2;
@@ -497,7 +231,6 @@ const figures = {
         more.addEventListener('click', () => { list.push(chance(list.length)); build(); });
         figure.querySelector('.chance').addEventListener('click', () => { list = list.map((p, i) => chance(i)); build(); });
         build();
-        time.play(!calm.matches);
     },
 
     prova(figure) {
@@ -570,6 +303,29 @@ const figures = {
         s.canvas.addEventListener('pointerdown', read);
         s.canvas.addEventListener('pointermove', read);
         for (const type of ['pointerleave', 'pointercancel']) s.canvas.addEventListener(type, leave);
+        update();
+    },
+
+    elenchi(figure) {
+        const START = { R: '5, 8, 7, 4, 1', v: '0, 1, -1, 2, -2', phi: '0, π/2, -π/2, 0, 0' }, MOST = 300;
+        figure.innerHTML = head('I vostri elenchi', PLAY) + `<canvas></canvas>
+            <div class="controls lists">${Object.entries(START).map(([name, value]) => `<label><span>${name === 'phi' ? 'φ' : name} =</span><input type="text" data-name="${name}" value="${value}" spellcheck="false" autocomplete="off" autocapitalize="off"></label>`).join('')}</div>`;
+        const says = figure.querySelector('.kind'), inputs = [...figure.querySelectorAll('input')];
+        const show = chainSheet(figure.querySelector('canvas'), figure.querySelector('.play'));
+        // 1, 2, 3 or [1, 2, 3] or R = [1, 2, 3], as copied from drawxy too. Gives the numbers, or null
+        const read = text => {
+            const inside = text.replace(/^.*\[/, '').replace(/(\\right)?\].*$/, '').trim();
+            const numbers = inside.split(/[,;]/).map(word => formula(word)?.(NaN));
+            return numbers.every(Number.isFinite) ? numbers : null;
+        };
+        const update = () => {
+            const lists = inputs.map(input => read(input.value)), [R, v, phi] = lists;
+            inputs.forEach((input, i) => input.classList.toggle('wrong', !lists[i]));
+            const alike = lists.every(list => list?.length === R?.length);
+            says.innerHTML = !lists.every(Boolean) ? '' : alike ? R.length === 1 ? '1 punto' : `${R.length} punti` : `<i>R ha ${R.length} elementi, v ${v.length}, φ ${phi.length}</i>`;
+            show(alike && R ? R.slice(0, MOST).map((r, i) => ({ R: r, v: v[i], phi: phi[i] })) : []);
+        };
+        figure.querySelector('.lists').addEventListener('input', update);
         update();
     },
 
@@ -653,7 +409,7 @@ const figures = {
         let v = [...FIRST];
         figure.innerHTML = head('Un vettore', `<button type="button" class="icon-btn again" title="Torna all’inizio" aria-label="Torna all’inizio">${icon('again')}</button>`) +
             `<div class="cells" aria-live="polite"></div>
-            <div class="controls buttons">${['unshift', 'shift', 'push', 'pop'].map(name => `<button type="button" class="btn" data-does="${name}">${name}</button>`).join('')}</div>
+            <div class="controls buttons">${['unshift', 'shift', 'push', 'pop', 'for'].map(name => `<button type="button" class="btn" data-does="${name}">${name}</button>`).join('')}</div>
             <pre class="console"></pre>`;
         const cells = figure.querySelector('.cells'), output = figure.querySelector('.console');
         const show = (code, fresh = -1) => {
@@ -661,11 +417,22 @@ const figures = {
             for (const button of figure.querySelectorAll('[data-does]')) button.disabled = ['push', 'unshift'].includes(button.dataset.does) ? v.length >= MOST : !v.length;
             output.textContent = `${code}\n// v.length vale ${v.length}`;
         };
+        // for (let i = 0; i < v.length; i++) console.log(v[i]), slow enough to follow
+        let loop;
+        const step = i => {
+            [...cells.children].forEach((cell, k) => cell.classList.toggle('fresh', k === i));
+            output.textContent = `// i = ${i}${i < v.length ? '' : `: il ciclo è finito`}\n${v.slice(0, i + 1).join('\n')}`;
+            if (i < v.length) loop = setTimeout(step, 600, i + 1);
+        };
         figure.addEventListener('click', e => {
             const button = e.target.closest('button');
             if (!button) return;
+            clearTimeout(loop);
             const { does, i } = button.dataset;
-            if (i) {
+            if (does === 'for') {
+                show('');
+                step(0);
+            } else if (i) {
                 output.textContent = `console.log(v[${i}]);\n// ${v[i]}`;
             } else if (does === 'push' || does === 'unshift') {
                 const n = Math.floor(Math.random() * 20);
@@ -684,10 +451,11 @@ const figures = {
 
     baricentro(figure) {
         figure.innerHTML = head('Come si trova un coefficiente') +
-            `<div class="pair"><div><canvas></canvas><small>Il disegno</small></div><div><canvas></canvas><small></small></div></div>
+            `<div class="pair"><div><canvas></canvas><small class="count"></small></div><div><canvas></canvas><small></small></div></div>
             <div class="controls"><label class="row"><span>v</span><input type="range" min="-12" max="12" value="0"><span class="val"></span></label></div>
-            <figcaption>A destra, ogni punto del disegno è fatto ruotare all’indietro, con velocità angolare v. Il baricentro dei punti ottenuti è il coefficiente: la sua distanza dall’origine è R, il suo angolo è φ.</figcaption>`;
-        const slider = figure.querySelector('input'), note = figure.querySelectorAll('small')[1];
+            <figcaption>A destra, ogni punto del disegno è fatto ruotare all’indietro, con velocità angolare v. Il baricentro dei punti ottenuti è il coefficiente: la sua distanza dall’origine è R, il suo angolo è φ. A sinistra, il disegno ottenuto con i coefficienti trovati finora: cercateli tutti.</figcaption>`;
+        const slider = figure.querySelector('input'), [count, note] = figure.querySelectorAll('small');
+        const found = new Set(), ALL = slider.max - slider.min + 1;
         const shade = m => fade(C.accent, 0.2 + 0.8 * m / SAMPLES); // from the first point to the last
         const board = work => (ctx, w, h) => {
             const size = w / 2.7, place = ([x, y]) => [w / 2 + x * size, h / 2 - y * size];
@@ -696,7 +464,10 @@ const figures = {
         };
         const [left, right] = figure.querySelectorAll('canvas');
         const sheets = [
-            sheet(left, 0.95, board((ctx, place) => drawing.forEach((p, m) => dot(ctx, place(p), 1.8, shade(m))))),
+            sheet(left, 0.95, board((ctx, place) => {
+                drawing.forEach((p, m) => dot(ctx, place(p), 1.8, shade(m)));
+                path(ctx, trace(terms.filter(p => found.has(p.v)), 400).map(place), C.ink, 1.8);
+            })),
             sheet(right, 0.95, board((ctx, place) => {
                 const v = +slider.value;
                 drawing.forEach(([x, y], m) => {
@@ -711,13 +482,328 @@ const figures = {
         ];
         const update = () => {
             const { v, R, phi } = terms.find(p => p.v === +slider.value);
+            found.add(v);
+            count.textContent = `${found.size} coefficienti su ${ALL}`;
             figure.querySelector('.val').textContent = minus(v);
             note.textContent = `R = ${R.toFixed(2)}, φ = ${minus(phi.toFixed(2))}`;
             for (const s of sheets) s.redraw();
         };
         slider.addEventListener('input', update);
-        document.addEventListener('drawing', update);
+        document.addEventListener('drawing', () => { found.clear(); update(); });
         update();
+    },
+    verticale(figure) {
+        figure.innerHTML = head('Una retta verticale') + '<canvas class="pad" aria-label="Il disegno e una retta verticale"></canvas>';
+        const says = figure.querySelector('.kind');
+        let x = 0.3;
+        const size = () => Math.min(s.w / 2.3, s.h / 1.7);
+        const s = sheet(figure.querySelector('canvas'), w => w < 500 ? 0.8 : 0.45, (ctx, w, h) => {
+            const place = ([x, y]) => [w / 2 + x * size(), h * 0.54 - y * size()];
+            axes(ctx, w, h, ...place([0, 0]));
+            path(ctx, drawing.map(place), C.ink, 2, true);
+            const met = drawing.flatMap((p, i) => {
+                const q = drawing[(i + 1) % SAMPLES];
+                return (p[0] - x) * (q[0] - x) < 0 ? [[x, p[1] + (x - p[0]) / (q[0] - p[0]) * (q[1] - p[1])]] : [];
+            });
+            path(ctx, [[place([x, 0])[0], 0], [place([x, 0])[0], h]], C.accent, 1.5);
+            for (const p of met) dot(ctx, place(p), 5, C.accent);
+            says.textContent = `x = ${decimal(x, 2)} · ${met.length === 1 ? '1 punto' : `${met.length} punti`}`;
+        });
+        const move = e => { x = (pointer(e, s)[0] - s.w / 2) / size(); s.redraw(); };
+        s.canvas.addEventListener('pointerdown', move);
+        s.canvas.addEventListener('pointermove', move);
+        document.addEventListener('drawing', s.redraw);
+    },
+
+    congettura(figure) {
+        const CASES = [[1, 90], [2, 90], [2, 180], [3, 45]]; // radius, degrees per second
+        const SECONDS = 8, N = 200, HIGH = 3.6;
+        figure.innerHTML = head('La vostra congettura', `<button type="button" class="btn head-btn check" disabled>Confronta</button>${PLAY}`) +
+            `<div class="controls buttons cases">${CASES.map(([R, w], i) => `<button type="button" class="btn" data-case="${i}">${R} u · ${w}°/s</button>`).join('')}</div>
+            <div class="pair turning"><canvas aria-label="Punto che ruota"></canvas><canvas class="pad" aria-label="Grafici x-t e y-t, da disegnare"></canvas></div>
+            <figcaption>Il punto parte da destra. Disegnate i grafici x-t e y-t che vi aspettate, quindi confrontateli con quelli veri.</figcaption>`;
+        const [left, right] = figure.querySelectorAll('canvas'), check = figure.querySelector('.check'), says = figure.querySelector('.kind');
+        let current = 0, guess, shown = false, last = null;
+
+        const now = () => time.t / TURN * SECONDS % SECONDS;
+        const at = t => { const [R, w] = CASES[current], a = w * t * TURN / 360; return [R * Math.cos(a), R * Math.sin(a)]; };
+        const plane = sheet(left, w => w < 200 ? 1.5 : 1, (ctx, w, h) => {
+            time.tick();
+            const unit = w / 2 / HIGH, place = ([x, y]) => [w / 2 + x * unit, h / 2 - y * unit];
+            grid(ctx, place, 3);
+            ring(ctx, place([0, 0]), CASES[current][0] * unit, fade(C.muted, 0.5));
+            path(ctx, [place([0, 0]), place(at(now()))], C.ink, 1.2);
+            dot(ctx, place(at(now())), 5, C.accent);
+            says.textContent = `t = ${decimal(now())} s`;
+        });
+
+        const FROM = 22;
+        const row = (c, h) => ({ middle: h * (0.25 + 0.5 * c), unit: h * 0.22 / HIGH });
+        const plots = sheet(right, w => w < 260 ? 1.2 : 0.62, (ctx, w, h) => {
+            const across = t => FROM + t / SECONDS * (w - FROM - 8);
+            ctx.font = '11px "Space Mono", monospace';
+            ['x', 'y'].forEach((name, c) => {
+                const { middle, unit } = row(c, h), up = v => middle - v * unit;
+                if (c) path(ctx, [[0, h / 2], [w, h / 2]], C.border, 1);
+                for (let t = 1; t <= SECONDS; t++) path(ctx, [[across(t), up(3)], [across(t), up(-3)]], C.border, 1);
+                for (let v = -3; v <= 3; v++) path(ctx, [[FROM, up(v)], [w - 8, up(v)]], v ? C.border : C.muted, 1);
+                path(ctx, [[FROM, up(3)], [FROM, up(-3)]], C.muted, 1);
+                ctx.fillStyle = C.muted;
+                ctx.fillText(name, 8, up(3) + 8);
+                ctx.fillText('t', w - 14, middle + 13);
+                for (let i = 0; i < N; i++) if (guess[c][i] != null && guess[c][i + 1] != null) path(ctx, [i, i + 1].map(k => [across(k / N * SECONDS), up(guess[c][k])]), C.accent, 2.5);
+                if (!shown) return;
+                path(ctx, Array.from({ length: N + 1 }, (_, i) => i / N * SECONDS).map(t => [across(t), up(at(t)[c])]), C.ink, 1.8);
+                dot(ctx, [across(now()), up(at(now())[c])], 4, C.ink);
+            });
+        });
+        const time = clock([plane, plots], figure.querySelector('.play'), SECONDS);
+
+        const begin = which => {
+            current = which;
+            guess = [new Array(N + 1).fill(null), new Array(N + 1).fill(null)];
+            shown = false;
+            time.t = 0;
+            check.disabled = true;
+            check.textContent = 'Confronta';
+            for (const button of figure.querySelectorAll('[data-case]')) button.setAttribute('aria-pressed', +button.dataset.case === which);
+            plane.redraw();
+            plots.redraw();
+        };
+        figure.querySelector('.cases').addEventListener('click', e => { if (e.target.dataset.case) begin(+e.target.dataset.case); });
+        check.addEventListener('click', () => {
+            shown = !shown;
+            check.textContent = shown ? 'Nascondi' : 'Confronta';
+            plots.redraw();
+        });
+        drag(plots, { move(e) {
+            const [px, py] = pointer(e, plots), { middle, unit } = row(last.c, plots.h);
+            const i = Math.round(Math.max(0, Math.min(1, (px - FROM) / (plots.w - FROM - 8))) * N), v = Math.max(-3.5, Math.min(3.5, (middle - py) / unit));
+            const from = last.i ?? i, before = last.v ?? v, way = Math.sign(i - from) || 1;
+            for (let k = from; k !== i + way; k += way) guess[last.c][k] = i === from ? v : before + (v - before) * (k - from) / (i - from);
+            Object.assign(last, { i, v });
+            check.disabled = false;
+            plots.redraw();
+        }, start(e) { last = { c: pointer(e, plots)[1] > plots.h / 2 ? 1 : 0 }; } });
+        begin(0);
+        time.play(!calm.matches);
+    },
+
+    raggi(figure) {
+        const MOST = 12;
+        const off = new Set();
+        figure.innerHTML = head('Un punto alla volta', '<button type="button" class="btn head-btn" data-all="0">Nessuno</button><button type="button" class="btn head-btn" data-all="1">Tutti</button>') +
+            '<canvas></canvas><div class="bars"></div><figcaption>Una barra per ogni punto rotante: l’altezza è il raggio R, il numero la velocità angolare v.</figcaption>';
+        const bars = figure.querySelector('.bars');
+        const list = () => terms.filter(p => Math.abs(p.v) <= MOST);
+        const s = sheet(figure.querySelector('canvas'), w => w < 500 ? 0.75 : 0.45, (ctx, w, h) => {
+            const size = Math.min(w / 2.3, h / 1.7), place = ([x, y]) => [w / 2 + x * size, h * 0.54 - y * size];
+            const used = list().filter(p => !off.has(p.v));
+            path(ctx, drawing.map(place), C.thumb, 1, true);
+            if (used.length) path(ctx, trace(used).map(place), C.accent, 2.5);
+            if (used.length === 1 && !used[0].v) dot(ctx, place(chain(used, 0)[0]), 4, C.accent);
+        });
+        const mark = () => { for (const bar of bars.children) bar.setAttribute('aria-pressed', !off.has(+bar.dataset.v)); s.redraw(); };
+        const build = () => {
+            const most = Math.max(...list().map(p => p.R));
+            bars.innerHTML = [...list()].sort((a, b) => a.v - b.v).map(({ v, R }) => `<button type="button" data-v="${v}" title="v = ${minus(v)}, R = ${decimal(R, 2)}" aria-label="v = ${minus(v)}, R = ${decimal(R, 2)}"><i style="height: ${(100 * R / most).toFixed(1)}%"></i><small>${v % 3 ? '' : minus(v)}</small></button>`).join('');
+            mark();
+        };
+        const set = (v, on) => { if (on) off.delete(v); else off.add(v); mark(); };
+        // One press can go over many bars
+        let turning = null;
+        bars.addEventListener('pointerdown', e => {
+            const bar = e.target.closest('button');
+            if (!bar) return;
+            bar.releasePointerCapture?.(e.pointerId);
+            turning = off.has(+bar.dataset.v);
+            set(+bar.dataset.v, turning);
+        });
+        bars.addEventListener('pointermove', e => {
+            const bar = turning !== null && document.elementFromPoint(e.clientX, e.clientY)?.closest('.bars button');
+            if (bar && off.has(+bar.dataset.v) === turning) set(+bar.dataset.v, turning);
+        });
+        for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { turning = null; });
+        figure.addEventListener('click', e => {
+            const { all, v } = e.target.closest('button')?.dataset || {};
+            if (all) {
+                off.clear();
+                if (all === '0') for (const p of list()) off.add(p.v);
+                mark();
+            } else if (v && !e.detail) set(+v, off.has(+v)); // from the keyboard
+        });
+        document.addEventListener('drawing', build);
+        build();
+    },
+
+    base(figure) {
+        const MOST = 6;
+        figure.innerHTML = head('Una base di due vettori') + `<canvas class="pad" aria-label="Piano con un vettore da trascinare"></canvas>
+            <div class="controls"><label class="row"><span>Ruotate la base</span><input type="range" min="0" max="90" step="5" value="0"><span class="val"></span></label></div>
+            <figcaption>Trascinate il vettore w: per ogni base ci sono due soli numeri che lo ricostruiscono.</figcaption>`;
+        const slider = figure.querySelector('input'), says = figure.querySelector('.kind');
+        let w = [5, 3];
+        const unit = () => s.h / 2 / (MOST + 0.4);
+        const s = sheet(figure.querySelector('canvas'), width => width < 500 ? 0.95 : 0.6, (ctx, width, h) => {
+            const place = ([x, y]) => [width / 2 + x * unit(), h / 2 - y * unit()];
+            const angle = slider.value * TURN / 360, v = [Math.cos(angle), Math.sin(angle)], u = [-v[1], v[0]];
+            const a = w[0] * v[0] + w[1] * v[1], b = w[0] * u[0] + w[1] * u[1], corner = v.map(c => a * c);
+            grid(ctx, place, MOST);
+            arrow(ctx, place([0, 0]), place(corner), fade(C.accent, 0.45), 3);
+            arrow(ctx, place(corner), place(w), fade(C.second, 0.6), 3);
+            arrow(ctx, place([0, 0]), place(v), C.accent, 3);
+            arrow(ctx, place([0, 0]), place(u), C.second, 3);
+            arrow(ctx, place([0, 0]), place(w), C.ink, 2);
+            ctx.font = '700 12px "Space Mono", monospace';
+            for (const [name, p, colour] of [['v', v, C.accent], ['u', u, C.second], ['w', w, C.ink]]) {
+                ctx.fillStyle = colour;
+                ctx.fillText(name, place(p)[0] + 7, place(p)[1] - 5);
+            }
+            const digits = slider.value % 90 ? 2 : 1;
+            says.textContent = `w = ${decimal(a, digits)} v ${b < -0.004 ? '−' : '+'} ${decimal(Math.abs(b), digits)} u`;
+            figure.querySelector('.val').textContent = slider.value + '°';
+        });
+        drag(s, { move(e) {
+            const [x, y] = pointer(e, s);
+            w = [(x - s.w / 2) / unit(), (s.h / 2 - y) / unit()].map(c => Math.max(-MOST, Math.min(MOST, Math.round(c * 2) / 2)));
+            s.redraw();
+        } });
+        slider.addEventListener('input', s.redraw);
+    },
+
+    colore(figure) {
+        const NAMES = { r: 'rosso', g: 'verde', b: 'blu' };
+        figure.innerHTML = head('Mescolate un colore') + `<div class="swatch"></div>
+            <div class="controls">${Object.entries(NAMES).map(([key, name]) => `<label class="row"><span>${name}</span><input type="range" min="0" max="255" value="220" data-key="${key}"><span class="val"></span></label>`).join('')}</div><pre class="console"></pre>`;
+        const inputs = [...figure.querySelectorAll('input')];
+        const update = () => {
+            const [r, g, b] = inputs.map(input => +input.value);
+            for (const input of inputs) input.nextElementSibling.textContent = input.value;
+            figure.querySelector('.swatch').style.background = `rgb(${r}, ${g}, ${b})`;
+            figure.querySelector('.console').textContent = r === g && g === b ? `background(${r}); // un grigio: basta un numero` : `background(${r}, ${g}, ${b});`;
+        };
+        figure.addEventListener('input', update);
+        update();
+    },
+
+    passi(figure) {
+        const LINES = [
+            ['let a;', 'crea la variabile a, ma non la inizializza'],
+            ['a = 2;', 'assegna ad a il valore 2'],
+            ['a = FIRST;', 'le assegna un altro valore: cambiatelo'],
+            ['a++;', 'incrementa di 1 il valore di a'],
+            ['a += 3;', 'incrementa di 3 il valore di a'],
+            ['a -= 2;', 'decrementa di 2 il valore di a'],
+            ['if (a == 5) {', 'è uguale a 5? (notare il doppio segno di uguaglianza!)'],
+            ['  a = a * 2 - 1;', 'solo se a è uguale a 5'],
+            ['} else {', ''],
+            ['  a = -a;', 'solo se a è diverso da 5: diventa il suo opposto'],
+            ['}', '']
+        ];
+        figure.innerHTML = head('Una riga alla volta', `<button type="button" class="icon-btn back" title="Indietro" aria-label="Indietro">${icon('back')}</button><button type="button" class="icon-btn onward" title="Avanti" aria-label="Avanti">${icon('next')}</button>`) +
+            `<ol class="steps">${LINES.map(([code, note]) => `<li><code>${code.replace('<', '&lt;').replace('FIRST', '<input type="number" value="3" step="1" aria-label="Valore di a">')}</code>${note ? `<small>// ${note}</small>` : ''}</li>`).join('')}</ol>`;
+        const says = figure.querySelector('.kind'), rows = figure.querySelectorAll('.steps li'), first = figure.querySelector('.steps input');
+        const back = figure.querySelector('.back'), onward = figure.querySelector('.onward');
+        let step = 0, story;
+        const show = () => {
+            rows.forEach((row, i) => row.classList.toggle('on', i === story[step][0]));
+            says.innerHTML = `<i>a = ${story[step][1] === undefined ? 'undefined' : minus(story[step][1])}</i>${step === story.length - 1 ? ' · fine' : ''}`;
+            back.disabled = !step;
+            onward.disabled = step === story.length - 1;
+        };
+        // Each step: the line that has just been run, and what a is after it
+        const tell = () => {
+            const n = Math.trunc(+first.value) || 0, a = n + 2;
+            story = [[0, undefined], [1, 2], [2, n], [3, n + 1], [4, n + 4], [5, a], [6, a], a === 5 ? [7, 9] : [9, -a + 0]];
+            show();
+        };
+        back.addEventListener('click', () => { step--; show(); });
+        onward.addEventListener('click', () => { step++; show(); });
+        first.addEventListener('input', () => { step = Math.min(step, 2); tell(); });
+        tell();
+    },
+
+    moltiplica(figure) {
+        const MOST = 4;
+        figure.innerHTML = head('Il prodotto di due numeri complessi') + `<canvas class="pad" aria-label="Piano complesso con due punti da trascinare"></canvas>
+            <div class="controls readout"><span></span><span></span><span></span></div>
+            <figcaption>Trascinate x e y. Come si ottengono la lunghezza e l’angolo del prodotto?</figcaption>`;
+        const points = [[1.5, 0.5], [0.5, 1.5]], cells = figure.querySelectorAll('.readout span');
+        let held = 0;
+        const unit = () => s.h / 2 / (MOST + 0.4);
+        const s = sheet(figure.querySelector('canvas'), w => w < 500 ? 0.95 : 0.6, (ctx, w, h) => {
+            const place = ([x, y]) => [w / 2 + x * unit(), h / 2 - y * unit()], [[a, b], [c, d]] = points;
+            grid(ctx, place, MOST);
+            [['x', points[0], C.ink], ['y', points[1], C.second], ['x · y', [a * c - b * d, a * d + b * c], C.accent]].forEach(([name, p, colour], i) => {
+                arrow(ctx, place([0, 0]), place(p), colour, 2);
+                if (i < 2) dot(ctx, place(p), 6, colour);
+                ctx.fillStyle = colour;
+                ctx.font = '700 12px "Space Mono", monospace';
+                ctx.fillText(name, place(p)[0] + 9, place(p)[1] - 7);
+                const angle = Math.round(Math.atan2(p[1], p[0]) * 360 / TURN);
+                cells[i].innerHTML = `<b style="color: ${colour}">${name}</b> ${decimal(Math.hypot(...p), 2)} <span>∠</span> ${(angle + 360) % 360}°`;
+            });
+        });
+        const read = e => { const [x, y] = pointer(e, s); return [(x - s.w / 2) / unit(), (s.h / 2 - y) / unit()]; };
+        drag(s, { move(e) {
+            const p = read(e), long = Math.max(1, Math.hypot(...p) / 2); // no longer than 2, so the product stays in the plane
+            points[held] = p.map(c => Math.round(c / long * 10) / 10);
+            s.redraw();
+        }, start(e) {
+            const [near, far] = points.map(q => Math.hypot(q[0] - read(e)[0], q[1] - read(e)[1]));
+            held = near <= far ? 0 : 1;
+        } });
+    },
+
+    ascolto(figure) {
+        figure.innerHTML = head('In ascolto') + `<canvas class="pad" aria-label="Tela su cui disegnare"></canvas>
+            <div class="controls"><label class="row"><span>slider</span><input type="range"><span class="val"></span></label></div><pre class="console" aria-live="polite"></pre>
+            <figcaption>Disegnate sulla tela, poi trascinate lo slider. A che cosa serve <code>isMousePressed</code>?</figcaption>`;
+        const says = figure.querySelector('.kind'), output = figure.querySelector('.console'), slider = figure.querySelector('input');
+        let isMousePressed = false, line = [], log = [], down = null;
+
+        const s = sheet(figure.querySelector('canvas'), w => w < 500 ? 0.6 : 0.35, ctx => { if (line.length) path(ctx, line, C.accent, 2.5); });
+        const heard = name => {
+            if (log.at(-1)?.name === name) log.at(-1).times++;
+            else log.push({ name, times: 1 });
+            log = log.slice(-5);
+            show();
+        };
+        const show = () => {
+            says.innerHTML = `isMousePressed = <i>${isMousePressed}</i>`;
+            figure.querySelector('.val').textContent = slider.value;
+            output.textContent = log.length ? log.map(({ name, times }) => name + (times > 1 ? ` × ${times}` : '')).join('\n') : '// nessun evento';
+        };
+        const inside = e => {
+            const box = s.canvas.getBoundingClientRect(), p = [e.clientX - box.left, e.clientY - box.top];
+            return p[0] >= 0 && p[1] >= 0 && p[0] <= s.w && p[1] <= s.h && p;
+        };
+        // As in p5.js: mouseDragged() hears the whole page, the other two only the canvas
+        figure.addEventListener('pointerdown', e => {
+            if (e.target !== s.canvas && e.target !== slider) return;
+            down = e.pointerId;
+            if (e.target === slider) return;
+            e.preventDefault();
+            isMousePressed = true;
+            line = [];
+            heard('canvasMousePressed()');
+            s.redraw();
+        });
+        window.addEventListener('pointermove', e => {
+            if (e.pointerId !== down) return;
+            if (isMousePressed) { line.push(pointer(e, s)); s.redraw(); }
+            heard('mouseDragged()');
+        });
+        window.addEventListener('pointerup', e => {
+            if (e.pointerId !== down) return;
+            down = null;
+            if (!inside(e)) return;
+            isMousePressed = false;
+            heard('canvasMouseReleased()');
+        });
+        window.addEventListener('pointercancel', () => { down = null; });
+        slider.addEventListener('input', show);
+        show();
     }
 };
 

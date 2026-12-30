@@ -65,6 +65,10 @@
                     <li>Che cosa rappresenta fisicamente il parametro \(t\)?</li>
                 </ol>
 
+                <p>Per il secondo quesito, spostate la retta: quanti punti del disegno hanno la stessa \(x\)?</p>
+
+                <figure data-figure="verticale"></figure>
+
                 <p>Il disegno può essere modellizzato più sinteticamente tramite una sola funzione \(P\), che associa ad ogni valore di un parametro \(t\) un punto \((x, y)\):</p>
 
                 <p>\[P(t) = (x, y) \, .\]</p>
@@ -109,12 +113,16 @@
                     <li>Se il raggio di rotazione misurasse 3 unità e la velocità angolare 45°/s, quali grafici \(x-t\), \(y-t\) vi aspettereste? Formulate una congettura, quindi verificatela.</li>
                 </ol>
 
+                <p>Mettete alla prova le vostre congetture: disegnate i grafici con il mouse o con il dito, prima di vedere quelli veri.</p>
+
+                <figure data-figure="congettura"></figure>
+
                 <p>Create una nuova pagina Desmos.</p>
 
                 <ol start="5">
-                    <li>Quale funzione del tipo \(P_1(t) = (x, y)\) descrive una circonferenza di raggio \(1\), centrata nell'origine, percorsa in senso antiorario con velocità angolare \(1\) (in radianti al secondo)? Formulate una congettura, quindi verificatela su Desmos.</li>
+                    <li data-fields="x(t) =; y(t) =" data-answer="cos(t); sin(t)">Quale funzione del tipo \(P_1(t) = (x, y)\) descrive una circonferenza di raggio \(1\), centrata nell'origine, percorsa in senso antiorario con velocità angolare \(1\) (in radianti al secondo)? Formulate una congettura, quindi verificatela su Desmos.</li>
                     <li>Rappresentate sia la traiettoria circolare definita da \(P_1(t)\) sia il punto \(P_1(T)\) che percorre la circonferenza nel modo descritto, al variare del valore di \(T\), definito tramite uno slider.</li>
-                    <li>Che disegno produce la funzione \(P_2(t) = P_1(t) + 2 \cdot (\cos(-2t), \sin(-2t))\)? Formulate una congettura, quindi verificatela su Desmos.</li>
+                    <li>Che disegno produce la funzione \(P_2(t) = P_1(t) \, +\) \(2 \cdot (\cos(-2t), \sin(-2t))\)? Formulate una congettura, quindi verificatela su Desmos.</li>
                     <li>Rappresentate anche il punto \(P_2(T)\) che percorre la traiettoria descritta da \(P_2(t)\). Spiegate a parole il moto del punto \(P_2(T)\).</li>
                     <li>Sfasate la rotazione di \(P_2\) di un angolo \(\pi\) (ovvero \(180^\circ\)), detto <strong>fase</strong>. Come cambia il disegno?</li>
                 </ol>
@@ -158,6 +166,10 @@
                     <li>Provate a modificare il numero e il valore degli elementi di \(R\), \(v\) e \(\phi\).</li>
                 </ol>
 
+                <p>Potete provare anche qui, con i vostri elenchi o con quelli copiati da un'altra applicazione.</p>
+
+                <figure data-figure="elenchi"></figure>
+
                 <details>
                     <summary>Suggerimento</summary>
                     <p>
@@ -173,6 +185,7 @@
 
     <footer>Dobbiamo sapere, sapremo. — David Hilbert</footer>
 
+    <script src="assets/js/canvas.js"></script>
     <script src="assets/js/lesson.js"></script>
     <script src="assets/js/figures.js"></script>
 </body>

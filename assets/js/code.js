@@ -78,20 +78,24 @@ for (const figure of document.querySelectorAll('[data-code]')) {
         editor.select();
         document.execCommand('insertText', false, start); // so it can be undone
     });
-    figure.querySelector('.copy-code').addEventListener('click', async e => {
-        const button = e.currentTarget;
-        await navigator.clipboard.writeText(editor.value);
-        button.innerHTML = icon('check');
-        setTimeout(() => { button.innerHTML = icon('copy'); }, 1500);
-    });
+    figure.querySelector('.copy-code').addEventListener('click', e => copyFrom(e.currentTarget, editor.value));
+
+    // An error leads to its line
+    const goTo = line => {
+        const lines = editor.value.split('\n'), from = lines.slice(0, line - 1).join('\n').length + (line > 1 ? 1 : 0);
+        editor.focus();
+        editor.setSelectionRange(from, from + (lines[line - 1] || '').length);
+        editor.scrollTop = editor.scrollHeight * (line - 4) / lines.length;
+    };
 
     window.addEventListener('message', e => {
         if (e.source !== stage.contentWindow) return;
         if (typeof e.data.height === 'number' && stage.classList.contains('on')) stage.style.height = Math.min(700, e.data.height) + 'px';
         if (typeof e.data.text === 'string') {
             output.replaceChildren(...e.data.text.split('\n').flatMap(line => {
-                const part = document.createElement(line.startsWith('!') ? 'b' : 'span');
+                const where = line.match(/^!Riga (\d+)/), part = document.createElement(where ? 'button' : line.startsWith('!') ? 'b' : 'span');
                 part.textContent = line.replace(/^!/, '');
+                if (where) part.addEventListener('click', () => goTo(+where[1]));
                 return [part, '\n'];
             }));
             output.scrollTop = output.scrollHeight;

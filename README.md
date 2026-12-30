@@ -9,8 +9,9 @@ Plain HTML, CSS and JavaScript, nothing to build: open it with any local server.
 | File | What it does |
 | --- | --- |
 | `assets/js/ui.js` | light and dark, icons, logos, what is kept on the device |
-| `assets/js/lesson.js` | index, questions to tick off, copy buttons |
-| `assets/js/figures.js` | the figures to play with: `<figure data-figure="disegno">`, also `moto`, `spirografo`, `confronto`, `baricentro` |
+| `assets/js/lesson.js` | index, questions to tick off, answer and check (`<li data-fields="x =" data-answer="-3">`), copy buttons |
+| `assets/js/canvas.js` | what the figures are made with: the drawing and its transform, canvases, dragging, sliders, formulas |
+| `assets/js/figures.js` | the figures to play with, `<figure data-figure="disegno">`: the list is at the top of the file |
 | `assets/js/code.js` | code to edit and run in the page: `<figure data-code="name" data-title="…"><pre>…</pre></figure>` |
 | `assets/js/dropdown.js`, `assets/css/dropdown.css` | custom menus, ready for the first `<select>` (the same files are in fourier-tools and motus) |
 

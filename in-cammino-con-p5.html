@@ -101,6 +101,8 @@ function draw() {
 
                 <figure data-figure="tela"></figure>
 
+                <figure data-figure="colore"></figure>
+
                 <h2 id="punti-cerchi">Punti, cerchi, line... <em>from scratch</em></h2>
                 <p>Provate a modificare il codice, qui sopra o nell'editor online.</p>
 
@@ -135,24 +137,7 @@ var b = 5;</code></pre>
                         variabile</strong>. Ponendo il nome della variabile uguale a un certo valore, si assegna questo
                     valore alla variabile. Si consideri il codice seguente:</p>
 
-                <pre><code>let a; // crea la variabile a, ma non la inizializza
-
-a = 2; // assegna ad a il valore 2
-a = 3; // assegna ad a il valore 3
-
-a++; // incrementa di 1 il valore di a
-
-a += 3; // incrementa di 3 il valore di a
-a -= 2; // decrementa di 2 il valore di a
-
-// esegue il codice compreso nella prima coppia di parentesi graffe
-// se a è uguale a 5 (notare il doppio segno di uguaglianza!)
-if (a == 5) {
-	a = a * 2 - 1; // moltiplica a per 2 e sottrae 1 
-} else {
-	// il codice seguente viene eseguito solo se a è diverso da 5
-	a = -a; // a diventa uguale al suo opposto;
-}</code></pre>
+                <figure data-figure="passi"></figure>
 
                 <p>Per visualizzare il valore di una variabile è possibile "stamparlo" sulla console:</p>
 
@@ -175,7 +160,7 @@ x++;
 x = -x;</code></pre>
 
                 <ol start="6">
-                    <li>Prevedete il valore di <code>x</code> al termine delle operazioni, quindi verificatelo usando
+                    <li data-fields="x =" data-answer="-3">Prevedete il valore di <code>x</code> al termine delle operazioni, quindi verificatelo usando
                         l'editor online (utilizzate <code>console.log()</code> per visualizzare il valore di <em>x</em>
                         nella console). Potete scrivere il codice "al di fuori" delle funzioni <code>setup()</code> e
                         <code>draw()</code> — ovvero nel <em>global scope</em>, per gli intenditori e le intenditrici.
@@ -244,7 +229,7 @@ function draw() {
                     <em>vettori</em>, che funzionano in modo del tutto analogo alle liste di Desmos.
                 </p>
 
-                <pre><code>let v = [1, 1, 2, 3, 5, 8]; // viene creato il vettore v
+                <figure data-code="vettori" data-title="Vettori"><pre>let v = [1, 1, 2, 3, 5, 8]; // viene creato il vettore v
 console.log(v[4]); // viene stampato il valore del vettore nella posizione 4
 // in questo caso v[4] = 5 (la prima posizione è la posizione 0)
 
@@ -265,7 +250,7 @@ for(let i = 0; i < v.length; i++) {
 	console.log(v[i]); // stampa
 }
 
-v = []; // svuota il vettore</code></pre>
+v = []; // svuota il vettore</pre></figure>
 
                 <p>L'ultima parte del codice <code>for(...) { ... }</code> si chiama <em>ciclo for</em> e consente di
                     ripetere delle linee di codice un certo numero di volte. La variabile <code>i</code> si chiama
@@ -329,6 +314,7 @@ let v = [1, 2, 3, -1, -2, -3];</code></pre>
 
     <footer>Dobbiamo sapere, sapremo. — David Hilbert</footer>
 
+    <script src="assets/js/canvas.js"></script>
     <script src="assets/js/lesson.js"></script>
     <script src="assets/js/figures.js"></script>
     <script src="assets/js/code.js"></script>
