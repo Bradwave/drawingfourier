@@ -708,14 +708,6 @@ details > :not(summary) {
     border-color: var(--accent);
 }
 
-main > img {
-    display: block;
-    width: min(20rem, 100%);
-    margin: 1.6rem auto;
-    border: 1px solid var(--border);
-    background: #FFFFFF;
-}
-
 .bonus {
     margin-left: 0.4rem;
     font: 0.75rem/1 var(--mono);
@@ -946,6 +938,95 @@ figcaption {
     min-height: 1.9rem;
 }
 
+/* Formulas to type */
+.fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.35rem 1.1rem;
+    padding-block: 0.6rem;
+}
+
+.fields label {
+    display: grid;
+    grid-template-columns: 6ch minmax(0, 1fr);
+    gap: 0.6rem;
+    align-items: center;
+    font: 0.75rem/1.4 var(--mono);
+    color: var(--muted);
+}
+
+.fields input {
+    min-width: 0;
+    height: 1.9rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    background: var(--bg);
+    font: 0.85rem var(--mono);
+    color: var(--ink);
+}
+
+.fields input:hover,
+.fields input:focus-visible {
+    border-color: var(--accent);
+    outline: 0;
+}
+
+.fields .wrong {
+    border-bottom: 2px solid var(--accent);
+}
+
+/* An array: a cell for each value, with its index */
+.cells {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.35rem 0;
+    min-height: 5rem;
+    padding: 0.6rem var(--inset);
+    border-top: 1px solid var(--border);
+    font-family: var(--mono);
+}
+
+.cells button + button {
+    margin-left: -1px;
+}
+
+.cells b {
+    display: grid;
+    place-items: center;
+    width: 2.9rem;
+    height: 2.5rem;
+    border: 1px solid var(--thumb);
+    font-weight: 400;
+    color: var(--ink);
+}
+
+.cells small {
+    display: block;
+    font-size: 0.72rem;
+    line-height: 1.7;
+    color: var(--muted);
+}
+
+.cells .fresh b,
+.cells button:hover b {
+    position: relative;
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+/* What one learns, under the title */
+.goals {
+    margin-top: -0.9rem;
+    font-size: 0.92rem;
+    color: var(--muted);
+}
+
+main > .goals li {
+    margin-bottom: 0.1rem;
+}
+
 .head-btn {
     flex: none;
     min-height: 1.5rem;
@@ -1070,8 +1151,21 @@ figcaption {
         min-width: 2.1rem;
     }
 
-    .editor {
+    .editor,
+    .fields input {
         font-size: 16px;
+    }
+
+    .fields {
+        gap: 0.35rem 0.7rem;
+    }
+
+    .fields input {
+        height: 2.3rem;
+    }
+
+    .cells b {
+        width: 2.4rem;
     }
 
     .done {

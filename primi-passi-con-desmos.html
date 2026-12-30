@@ -41,8 +41,15 @@
         <main>
             <p class="level"><b>Parte 1</b> · difficoltà EE (escursionismo esperti)</p>
             <h1>Primi passi con Desmos</h1>
+            <ul class="goals">
+                <li>Usare variabili e slider in Desmos</li>
+                <li>Rappresentare curve in forma parametrica</li>
+                <li>Costruire polinomi trigonometrici</li>
+            </ul>
 
                 <h2 id="disegni">Disegni e moti in 2D</h2>
+                <p>Vogliamo descrivere con la matematica un disegno fatto a mano libera, senza staccare la matita dal foglio e composto da una sola linea chiusa. Cominciamo da un punto che si muove.</p>
+
                 <p>Tenete premuto il punto e muovetelo sul piano: il movimento è registrato, e lascia un disegno.</p>
 
                 <figure data-figure="moto"></figure>
@@ -68,20 +75,27 @@
                     <li>Se \(P(t)\) fosse una funzione periodica, quale proprietà avrebbe il disegno?</li>
                 </ol>
 
+                <details>
+                    <summary>Suggerimento</summary>
+                    <p>
+                        Si può pensare che la funzione \(P\) associ ad ogni istante di tempo \(t\) un punto del piano. Si costruisce a partire dalle due equazioni del moto, \(x = x(t)\) e \(y = y(t)\): in sintesi, \(P(t) = (x(t), y(t))\).
+                    </p>
+                </details>
+
                 <p>Su Desmos, definite la funzione \(P(t) = (t, t + 2)\).</p>
 
                 <ol start="8">
-                    <li>Quale disegno rappresenta \(P(t)\) per \(-2 \leq t \leq 4\)? Formulate una congettura, quindi verificatela su Desmos. Per visualizzare l'immagine di \(P\), digitare, in una nuova riga, \(P(t)\) e definire il range di \(t\).</li>
+                    <li>Quale disegno rappresenta \(P(t)\) per \(-2 \leq t \leq 4\)? Formulate una congettura, quindi verificatela su Desmos. Per visualizzare l'immagine di \(P\), digitare, in una nuova riga, \(P(t)\) e definire il range di \(t\). E quale disegno rappresenta \(P(t) = (2, t + 3)\)? Può essere il grafico di una funzione \(y = f(x)\)?</li>
                     <li>Su Desmos, visualizzate il singolo punto \(P(T)\), al variare di \(T\), definito da uno slider (con opportuni valori massimi e minimi).</li>
                     <li>Animate il punto \(P(T)\) in modo che percorra ripetutamente la traiettoria definita da \(P(t)\). Fate in modo che, giunto al termine del percorso, il punto riparta dal punto iniziale. Modificate la velocità dell'animazione.</li>
                 </ol>
 
                 <p>Osservate ora il seguente disegno:</p>
 
-                <img src="assets/images/plot-2x-3.svg" alt="La retta passante per (0, −3) con pendenza 2">
+                <figure data-figure="prova" data-target="segmento" data-title="Il disegno da descrivere"></figure>
 
                 <ol start="11">
-                    <li>Quale funzione \(P(t)\) descrive il disegno? Formulate una congettura, quindi verificatela tramite Desmos.</li>
+                    <li>Quale funzione \(P(t)\) descrive il disegno? Formulate una congettura, quindi verificatela: scrivete \(x(t)\), \(y(t)\) e il range di \(t\) qui sopra, oppure su Desmos.</li>
                     <li>Rappresentate su Desmos il punto \(P(T)\) al variare di \(T\) e animatelo lungo la traiettoria.</li>
                 </ol>
 
@@ -105,6 +119,8 @@
                     <li>Sfasate la rotazione di \(P_2\) di un angolo \(\pi\) (ovvero \(180^\circ\)), detto <strong>fase</strong>. Come cambia il disegno?</li>
                 </ol>
 
+                <figure data-figure="prova" data-title="Provate le vostre funzioni"></figure>
+
                 <p>A questo punto, fate in modo che i raggi di rotazione \(R_1\) e \(R_2\) dei punti rotanti \(P_1\) e \(P_2\), le velocità angolari \(v_1\) e \(v_2\) e le fasi \(\phi_1\) e \(\phi_2\) siano controllabili mediante slider. Assicuratevi che i raggi siano non negativi e che le velocità angolari assumano solo valori discreti (positivi o negativi).</p>
 
                 <details>
@@ -122,6 +138,10 @@
 
                 <figure data-figure="spirografo"></figure>
                 <p>In poche parole, i polinomi trigonometrici sono somme o concatenazioni di punti rotanti.</p>
+
+                <p>E al contrario? Dato il disegno, trovate i raggi, le velocità angolari e le fasi dei punti che lo tracciano.</p>
+
+                <figure data-figure="sfida"></figure>
 
                 <h2 id="punti-rotanti">Punti rotanti attorno a punti rotanti, e così via</h2>
                 <p>Per costruire un polinomio trigonometrico con un maggior numero di termini, è possibile ricorrere ai <strong>vettori</strong>: su Desmos è possibile salvare più valori in un elenco (detto appunto vettore in informatica) digitando, ad esempio, \(a = [2, 3, -1, 4]\). Si può accedere al valore del vettore in una specifica posizione, la seconda ad esempio, digitando \(a[2]\); in questo caso si otterrebbe \(a[2] = 3\).</p>

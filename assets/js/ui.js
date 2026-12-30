@@ -62,6 +62,7 @@ document.body.insertAdjacentHTML('afterbegin', `
             drawxy: '<path d="M10 49C12 22 24 8 32 17S27 50 38 50 51 34 53 17"/><path d="M53 11V17"/>',
             freehand: '<path stroke-width="4.200" d="M21 57C14 52 8 45 10 38S24 25 26 17 21 5 17 5 15 12 18 17 26 24 33 29 47 41 54 42 66 38 64 32 57 21 54 24 52 38 49 46 40 59 36 60 26 61 21 57Z"/>',
             trigono: '<circle cx="32" cy="32" r="18"/><path d="M32 32L45 19"/><circle cx="45" cy="19" r="4" fill="var(--on-accent)"/>',
+            complexp: '<path d="M8 46H42V16H22V34H33V28"/>',
             motus: '<path d="M9 52C10 22 24 12 45 24"/><circle cx="45" cy="24" r="7" fill="var(--on-accent)"/>',
             desmos: '<path d="M8 32C16 6 24 6 32 32S48 58 56 32"/><path stroke-width="3" d="M32 8V56M8 32H56"/>',
             p5: '<path stroke-width="6" d="M32 12V52M14.700 22L49.300 42M14.700 42L49.300 22"/>'

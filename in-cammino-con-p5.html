@@ -42,6 +42,11 @@
         <main>
             <p class="level"><b>Parte 3</b> · difficoltà D (alpinismo difficile)</p>
             <h1>In cammino con p5.js!</h1>
+            <ul class="goals">
+                <li>Rappresentare punti, linee e circonferenze in una web-app</li>
+                <li>Conoscere variabili e vettori in JavaScript</li>
+                <li>Rappresentare polinomi trigonometrici, in un nuovo modo</li>
+            </ul>
 
                 <p><a href="https://p5js.org" target="_blank" rel="noopener">p5.js</a> è una <strong>libreria</strong> open-source
                     <strong>JavaScript per la programmazione creativa</strong> e l'esplorazione di idee. Semplifica
@@ -93,6 +98,8 @@ function draw() {
                             href="https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Values/named-color"
                             target="_blank" rel="noopener">seguente link</a>.</li>
                 </ul>
+
+                <figure data-figure="tela"></figure>
 
                 <h2 id="punti-cerchi">Punti, cerchi, line... <em>from scratch</em></h2>
                 <p>Provate a modificare il codice, qui sopra o nell'editor online.</p>
@@ -267,6 +274,8 @@ v = []; // svuota il vettore</code></pre>
                     <code>v</code>.
                 </p>
 
+                <figure data-figure="vettore"></figure>
+
                 <ol start="14">
                     <li>Create, al di fuori di <code>setup()</code> e <code>draw()</code>, due vettori vuoti
                         <code>pathX</code> e <code>pathY</code>, che conterranno rispettivamente le coordinate
@@ -321,6 +330,7 @@ let v = [1, 2, 3, -1, -2, -3];</code></pre>
     <footer>Dobbiamo sapere, sapremo. — David Hilbert</footer>
 
     <script src="assets/js/lesson.js"></script>
+    <script src="assets/js/figures.js"></script>
     <script src="assets/js/code.js"></script>
 </body>
 

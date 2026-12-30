@@ -2,7 +2,11 @@
 //   disegno      draw a line, and rotating points draw it again
 //   confronto    the same drawing, with N joined points and with N rotating points
 //   moto         move a point in the plane, and see x and y against time
+//   prova        type x(t) and y(t), and see the drawing; with data-target, over a drawing to match
 //   spirografo   points rotating around points, with a slider for each number
+//   sfida        the same, with a drawing to match
+//   tela         the coordinates of a p5.js canvas
+//   vettore      a JavaScript array, to push and pop
 //   baricentro   how the DFT finds one coefficient
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -174,6 +178,88 @@ function pointer(e, s) {
 
 function head(title, buttons = '') {
     return `<div class="box-head"><h3>${title}</h3><span class="kind"></span>${buttons}</div>`;
+}
+
+// For each rotating point of the list, a slider for each of its numbers
+const LIMITS = { R: [0, 5, 0.1], v: [-9, 9, 1], phi: [0, 360, 15] };
+function pointSliders(box, list, changed, limits = LIMITS) {
+    const show = (name, value) => name === 'R' ? value.toFixed(1) : name === 'v' ? minus(value) : Math.round(value * 360 / TURN) + '°';
+    box.innerHTML = list.map((p, i) => '<i></i>' + Object.entries(limits).map(([name, [min, max, step]]) =>
+        `<label><span>${name === 'phi' ? 'φ' : name}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${name === 'phi' ? Math.round(p.phi * 360 / TURN) : p[name]}" data-point="${i}" data-name="${name}"><span class="val">${show(name, p[name])}</span></label>`).join('')).join('');
+    box.oninput = e => {
+        const { point, name } = e.target.dataset;
+        const value = name === 'phi' ? e.target.value * TURN / 360 : +e.target.value;
+        list[point][name] = value;
+        e.target.nextElementSibling.textContent = show(name, value);
+        changed();
+    };
+}
+
+const minus = text => String(text).replace('-', '−');
+
+// Two drawings are the same when no point of one is far from the other, however they are run through
+function same(a, b, far) {
+    const near = (from, to) => from.every(([x, y]) => to.some(([u, v]) => Math.abs(x - u) < far && Math.abs(y - v) < far));
+    return near(a, b) && near(b, a);
+}
+
+// A formula in t, as one writes it: 2t + 1, 3cos(-2t), t^2, 1,5 sin(t)/2. Gives a function, or null
+function formula(text) {
+    const words = text.toLowerCase().replace(/(\d),(\d)/g, '$1.$2').replace(/[−–]/g, '-').replace(/[·×]/g, '*').replace(/²/g, '^2').replace(/π/g, 'pi').replace(/\bsen\b/g, 'sin')
+        .match(/\d+\.?\d*|\.\d+|sin|cos|tan|sqrt|abs|pi|t|\S/g) || [];
+    const CALLS = ['sin', 'cos', 'tan', 'sqrt', 'abs'];
+    let i = 0;
+    const take = word => words[i] === word && ++i;
+    const fail = () => { throw new SyntaxError(text); };
+
+    function sum() {
+        let left = product();
+        for (;;) {
+            const a = left;
+            if (take('+')) { const b = product(); left = t => a(t) + b(t); }
+            else if (take('-')) { const b = product(); left = t => a(t) - b(t); }
+            else return left;
+        }
+    }
+    function product() {
+        let left = signed();
+        for (;;) {
+            const a = left;
+            if (take('*')) { const b = signed(); left = t => a(t) * b(t); }
+            else if (take('/')) { const b = signed(); left = t => a(t) / b(t); }
+            else if (i < words.length && !'+-)^'.includes(words[i])) { const b = power(); left = t => a(t) * b(t); } // 2t, 3cos(t)
+            else return left;
+        }
+    }
+    function signed() {
+        if (take('-')) { const a = signed(); return t => -a(t); }
+        take('+');
+        return power();
+    }
+    function power() {
+        const a = value();
+        if (!take('^')) return a;
+        const b = signed();
+        return t => a(t) ** b(t);
+    }
+    function value() {
+        const word = words[i++];
+        if (word === 't') return t => t;
+        if (word === 'pi') return () => Math.PI;
+        if (word === '(') { const a = sum(); return take(')') ? a : fail(); }
+        if (CALLS.includes(word)) {
+            if (words[i] !== '(') fail();
+            const a = value();
+            return t => Math[word](a(t));
+        }
+        return /^[\d.]/.test(word) ? () => +word : fail();
+    }
+    try {
+        const result = sum();
+        return i === words.length ? result : null;
+    } catch {
+        return null;
+    }
 }
 
 const PLAY = '<button type="button" class="icon-btn play"></button>';
@@ -399,29 +485,201 @@ const figures = {
         });
         const time = clock([s], figure.querySelector('.play'), 12);
 
-        const LIMITS = { R: [0, 5, 0.1], v: [-9, 9, 1], phi: [0, 360, 15] };
-        const show = (name, value) => name === 'R' ? value.toFixed(1) : name === 'v' ? String(value).replace('-', '−') : Math.round(value * 360 / TURN) + '°';
         const update = () => { line = trace(list, 1440); s.redraw(); };
         const build = () => {
-            rows.innerHTML = list.map((p, i) => '<i></i>' + Object.entries(LIMITS).map(([name, [min, max, step]]) =>
-                `<label><span>${name === 'phi' ? 'φ' : name}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${name === 'phi' ? Math.round(p.phi * 360 / TURN) : p[name]}" data-point="${i}" data-name="${name}"><span class="val">${show(name, p[name])}</span></label>`).join('')).join('');
+            pointSliders(rows, list, update);
             less.disabled = list.length < 2;
             more.disabled = list.length >= MOST;
             update();
         };
-        rows.addEventListener('input', e => {
-            const { point, name } = e.target.dataset;
-            const value = name === 'phi' ? e.target.value * TURN / 360 : +e.target.value;
-            list[point][name] = value;
-            e.target.nextElementSibling.textContent = show(name, value);
-            update();
-        });
         const chance = i => ({ v: Math.round(Math.random() * 18 - 9) || 1, R: +(4 / (i + 1) * (0.5 + Math.random() / 2)).toFixed(1), phi: Math.floor(Math.random() * 24) * TURN / 24 });
         less.addEventListener('click', () => { list.pop(); build(); });
         more.addEventListener('click', () => { list.push(chance(list.length)); build(); });
         figure.querySelector('.chance').addEventListener('click', () => { list = list.map((p, i) => chance(i)); build(); });
         build();
         time.play(!calm.matches);
+    },
+
+    prova(figure) {
+        // What to match: a drawing, and how many units there are from the top and the bottom of the plane to the x-axis
+        const TARGETS = {
+            segmento: { line: Array.from({ length: 141 }, (_, i) => [-3 + i / 20, -9 + i / 10]), up: 6.6, down: 10.6 },
+            nessuno: { line: null, up: 4.4, down: 4.4 }
+        };
+        const { line: target, up, down } = TARGETS[figure.dataset.target || 'nessuno'];
+        const field = (name, label, value = '') => `<label><span>${label}</span><input type="text" data-name="${name}" value="${value}" spellcheck="false" autocomplete="off" autocapitalize="off"></label>`;
+        figure.innerHTML = head(figure.dataset.title, PLAY) + `<canvas class="pad" aria-label="Piano cartesiano"></canvas>
+            <div class="controls fields">${field('x', 'x(t) =')}${field('y', 'y(t) =')}${field('from', 'da t =', target ? '-2' : '0')}${field('to', 'a t =', target ? '2' : '2π')}</div>`;
+        const says = figure.querySelector('.kind'), button = figure.querySelector('.play'), inputs = figure.querySelectorAll('.fields input');
+        let line = null, found = false, here = null, f = {};
+
+        const s = sheet(figure.querySelector('canvas'), w => w < 500 ? 1.1 : 0.62, (ctx, w, h) => {
+            time.tick();
+            const unit = h / (up + down), place = ([x, y]) => [w / 2 + x * unit, (up - y) * unit], wide = Math.ceil(w / 2 / unit);
+            ctx.font = '11px "Space Mono", monospace';
+            ctx.fillStyle = C.muted;
+            for (let i = -wide; i <= wide; i++) path(ctx, [place([i, up]), place([i, -down])], i ? C.border : C.muted, 1);
+            for (let i = Math.ceil(-down); i < up; i++) path(ctx, [place([-wide, i]), place([wide, i])], i ? C.border : C.muted, 1);
+            const every = unit < 30 ? 2 : 1;
+            for (let i = 1 - wide; i < wide; i++) if (i && i % every === 0 && Math.abs(i) * unit < w / 2 - 16) ctx.fillText(minus(i), place([i, 0])[0] - 4, place([0, 0])[1] + 14);
+            for (let i = Math.ceil(-down); i < up; i++) if (i && i % every === 0) ctx.fillText(minus(i), place([0, 0])[0] + 6, place([0, i])[1] + 4);
+            if (target) {
+                path(ctx, target.map(place), C.ink, 2);
+                for (const end of [target[0], target.at(-1)]) dot(ctx, place(end), 3.5, C.ink);
+            }
+            if (line) {
+                path(ctx, line.map(place), C.accent, found ? 4 : 2.5);
+                const t = f.from + (time.t % TURN) / TURN * (f.to - f.from);
+                dot(ctx, place([f.x(t), f.y(t)]), 5.5, C.accent);
+            }
+            if (here) {
+                const p = [w / 2 + here[0] * unit, (up - here[1]) * unit];
+                path(ctx, [[p[0], place([0, 0])[1]], p, [place([0, 0])[0], p[1]]], fade(C.muted, 0.7), 1);
+                dot(ctx, p, 3, C.muted);
+            }
+        });
+        const time = clock([s], button, 5);
+
+        const update = () => {
+            for (const input of inputs) {
+                const { name } = input.dataset, read = formula(input.value);
+                f[name] = name === 'from' || name === 'to' ? read?.(NaN) : read;
+                input.classList.toggle('wrong', !!input.value.trim() && !(name === 'from' || name === 'to' ? Number.isFinite(f[name]) : read));
+            }
+            line = f.x && f.y && Number.isFinite(f.from) && Number.isFinite(f.to)
+                ? Array.from({ length: 401 }, (_, i) => f.from + i / 400 * (f.to - f.from)).map(t => [f.x(t), f.y(t)]) : null;
+            if (line?.some(p => !p.every(Number.isFinite))) line = null;
+            found = !!target && !!line && same(line, target, 0.13);
+            button.hidden = !line;
+            tell();
+            time.play(!!line && !calm.matches);
+        };
+        const tell = () => {
+            says.innerHTML = here ? `(${here.map(c => minus(c).replace('.', ',')).join('; ')})` : found ? '<i>Coincide con il disegno</i>' : '';
+        };
+        figure.querySelector('.fields').addEventListener('input', update);
+
+        // The coordinates under the pointer, to the nearest half
+        const read = e => {
+            const [x, y] = pointer(e, s), unit = s.h / (up + down);
+            here = [(x - s.w / 2) / unit, up - y / unit].map(c => Math.round(c * 2) / 2 + 0);
+            tell();
+            s.redraw();
+        };
+        const leave = () => { here = null; tell(); s.redraw(); };
+        s.canvas.addEventListener('pointerdown', read);
+        s.canvas.addEventListener('pointermove', read);
+        for (const type of ['pointerleave', 'pointercancel']) s.canvas.addEventListener(type, leave);
+        update();
+    },
+
+    sfida(figure) {
+        // R, v and φ (in degrees) of each point. Any other way to the same drawing is as good
+        const LEVELS = [
+            [[3, 1, 0], [1, -1, 0]],
+            [[2, 1, 0], [2, 2, 0]],
+            [[3, 1, 0], [1.5, -2, 0]],
+            [[2, 2, 0], [2, -3, 90]],
+            [[3, 1, 0], [1, 7, 180]],
+            [[2.5, 1, 0], [1.5, -4, 0], [0.5, 6, 0]]
+        ].map(level => level.map(([R, v, phi]) => ({ R, v, phi: phi * TURN / 360 })));
+        figure.innerHTML = head('Ritrovate il disegno', '<button type="button" class="btn head-btn onward" hidden>Avanti</button>') +
+            '<canvas></canvas><div class="controls"><div class="points"></div></div>';
+        const says = figure.querySelector('.kind'), onward = figure.querySelector('.onward');
+        let level = Math.min(store.get('sfida') || 0, LEVELS.length - 1), list, line, target, found;
+
+        const s = sheet(figure.querySelector('canvas'), w => w < 500 ? 0.9 : 0.6, (ctx, w, h) => {
+            const size = Math.min(w, h) / 2.15 / 5, place = ([x, y]) => [w / 2 + x * size, h / 2 - y * size];
+            axes(ctx, w, h, w / 2, h / 2);
+            path(ctx, target.map(place), found ? C.accent : C.thumb, found ? 5 : 3);
+            path(ctx, line.map(place), found ? C.bg : C.accent, 1.8);
+        });
+        const update = () => {
+            line = trace(list, 720);
+            found = same(line, target, 0.12);
+            says.innerHTML = found ? '<i>Trovato!</i>' : `${level + 1} di ${LEVELS.length}`;
+            onward.hidden = !found;
+            onward.textContent = level < LEVELS.length - 1 ? 'Avanti' : 'Da capo';
+            s.redraw();
+        };
+        const start = () => {
+            target = trace(LEVELS[level], 720);
+            list = LEVELS[level].map((p, i) => ({ R: i ? 1 : 2, v: 1, phi: 0 }));
+            pointSliders(figure.querySelector('.points'), list, update, { ...LIMITS, R: [0, 5, 0.5], phi: [0, 360, 45] });
+            update();
+        };
+        onward.addEventListener('click', () => {
+            level = (level + 1) % LEVELS.length;
+            store.set('sfida', level);
+            start();
+        });
+        start();
+    },
+
+    tela(figure) {
+        const W = 500, H = 300;
+        figure.innerHTML = head('Le coordinate della tela') + '<canvas class="pad" aria-label="Tela di 500 per 300 pixel"></canvas><figcaption>Una tela creata con <code>createCanvas(500, 300)</code>. Muovete il puntatore: che cosa c’è di diverso dal piano cartesiano?</figcaption>';
+        const says = figure.querySelector('.kind');
+        let here = [180, 110];
+        const EDGE = 26, scale = () => (s.w - 2 * EDGE) / W;
+        const s = sheet(figure.querySelector('canvas'), w => ((w - 2 * EDGE) * H / W + 2 * EDGE) / w, ctx => {
+            const place = ([x, y]) => [EDGE + x * scale(), EDGE + y * scale()], [x, y] = here;
+            for (let i = 0; i <= W; i += 50) path(ctx, [place([i, 0]), place([i, H])], C.border, 1);
+            for (let i = 0; i <= H; i += 50) path(ctx, [place([0, i]), place([W, i])], C.border, 1);
+            path(ctx, [[0, 0], [W, 0], [W, H], [0, H]].map(place), C.muted, 1, true);
+            path(ctx, [place([x, 0]), place(here), place([0, y])], C.accent, 1.5);
+            dot(ctx, place(here), 6, C.accent);
+            ctx.font = '11px "Space Mono", monospace';
+            ctx.fillStyle = C.accent;
+            const [px, py] = place(here);
+            ctx.textAlign = 'center';
+            ctx.fillText(x, px, EDGE - 8);
+            ctx.textAlign = 'right';
+            ctx.fillText(y, EDGE - 4, py + 4);
+            ctx.textAlign = 'left';
+            says.textContent = `x = ${x}, y = ${y}`;
+        });
+        const move = e => {
+            const [x, y] = pointer(e, s);
+            here = [[x, W], [y, H]].map(([c, most]) => Math.round(Math.max(0, Math.min(most, (c - EDGE) / scale()))));
+            s.redraw();
+        };
+        s.canvas.addEventListener('pointerdown', move);
+        s.canvas.addEventListener('pointermove', move);
+    },
+
+    vettore(figure) {
+        const FIRST = [1, 1, 2, 3, 5, 8], MOST = 10;
+        let v = [...FIRST];
+        figure.innerHTML = head('Un vettore', `<button type="button" class="icon-btn again" title="Torna all’inizio" aria-label="Torna all’inizio">${icon('again')}</button>`) +
+            `<div class="cells" aria-live="polite"></div>
+            <div class="controls buttons">${['unshift', 'shift', 'push', 'pop'].map(name => `<button type="button" class="btn" data-does="${name}">${name}</button>`).join('')}</div>
+            <pre class="console"></pre>`;
+        const cells = figure.querySelector('.cells'), output = figure.querySelector('.console');
+        const show = (code, fresh = -1) => {
+            cells.innerHTML = v.map((n, i) => `<button type="button" data-i="${i}"${i === fresh ? ' class="fresh"' : ''}><b>${n}</b><small>${i}</small></button>`).join('');
+            for (const button of figure.querySelectorAll('[data-does]')) button.disabled = ['push', 'unshift'].includes(button.dataset.does) ? v.length >= MOST : !v.length;
+            output.textContent = `${code}\n// v.length vale ${v.length}`;
+        };
+        figure.addEventListener('click', e => {
+            const button = e.target.closest('button');
+            if (!button) return;
+            const { does, i } = button.dataset;
+            if (i) {
+                output.textContent = `console.log(v[${i}]);\n// ${v[i]}`;
+            } else if (does === 'push' || does === 'unshift') {
+                const n = Math.floor(Math.random() * 20);
+                v[does](n);
+                show(`v.${does}(${n});`, does === 'push' ? v.length - 1 : 0);
+            } else if (does) {
+                v[does]();
+                show(`v.${does}();`);
+            } else {
+                v = [...FIRST];
+                show(`v = [${v.join(', ')}];`);
+            }
+        });
+        show(`let v = [${v.join(', ')}];`);
     },
 
     baricentro(figure) {
@@ -453,8 +711,8 @@ const figures = {
         ];
         const update = () => {
             const { v, R, phi } = terms.find(p => p.v === +slider.value);
-            figure.querySelector('.val').textContent = String(v).replace('-', '−');
-            note.textContent = `R = ${R.toFixed(2)}, φ = ${phi.toFixed(2).replace('-', '−')}`;
+            figure.querySelector('.val').textContent = minus(v);
+            note.textContent = `R = ${R.toFixed(2)}, φ = ${minus(phi.toFixed(2))}`;
             for (const s of sheets) s.redraw();
         };
         slider.addEventListener('input', update);
