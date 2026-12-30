@@ -1,6 +1,6 @@
 <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
   <!-- Red Rounded Square Background -->
-  <rect x="0" y="0" width="64" height="64" rx="16" fill="#B01A00"/>
+  <rect x="0" y="0" width="64" height="64" fill="#B01A00"/>
   
   <!-- Scaled Spirograph Loop 
        scale(1.2) - slightly smaller than previous 1.35

@@ -4,164 +4,112 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Disegnare con Fourier - Matephis</title>
-    <!-- Fonts -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Noto+Sans+Math&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
-
-    <link rel="stylesheet" href="assets/css/style.css">
+    <meta name="description" content="Come ricreare un qualunque disegno con una serie di Fourier: quattro attività per la scuola, con Desmos e p5.js.">
+    <title>Disegnare con Fourier — Bradwave</title>
     <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
-<body class="home-page">
-    <div class="container">
-        <header class="hero">
-            <h1>Disegnare con Fourier</h1>
-            <p style="font-family: var(--font-title);">Come ricreare un qualunque disegno tramite una serie di Fourier.</p>
+<body>
+    <script src="assets/js/ui.js"></script>
+
+    <div class="home">
+        <header class="topbar">
+            <svg class="logo"><use href="#logo-site"></use></svg>
+            <b>Disegnare con Fourier</b>
+            <nav><a href="https://bradwave.github.io/">bradwave.github.io</a></nav>
+            <button type="button" class="icon-btn" onclick="toggleTheme()" title="Chiaro o scuro" aria-label="Chiaro o scuro"><svg class="ic moon"><use href="#i-moon"></use></svg><svg class="ic sun"><use href="#i-sun"></use></svg></button>
         </header>
 
-        <section>
+        <main>
+            <p class="intro">Qualunque disegno fatto senza staccare la matita dal foglio si può ricreare con punti che ruotano attorno a punti. In quattro attività vedrete perché, e costruirete il programma che lo fa.</p>
+
+            <figure data-figure="disegno"></figure>
+
             <h2>Percorso didattico</h2>
-            <div class="cards-grid">
-                <!-- Parte 1 -->
-                <a href="primi-passi-con-desmos.html" class="card">
-                    <div class="difficulty">EE (ESCURSIONISMO ESPERTI)</div>
-                    <h3><span class="part-label">Parte 1</span> Primi passi con Desmos</h3>
-                    <span class="card-objectives-title">Obiettivi:</span>
-                    <ul class="card-objectives">
-                        <li>Introdurre Desmos (variabili, slider).</li>
-                        <li>Rappresentare curve parametriche e polinomi trigonometrici.</li>
-                        <li>Approssimare disegni con serie di Fourier.</li>
-                    </ul>
-                    <span class="card-link">Vai all'attività</span>
-                </a>
-
-                <!-- Parte 2 -->
-                <a href="disegnare-di-tutto-con-desmos.html" class="card">
-                    <div class="difficulty">F (ALPINISMO FACILE)</div>
-                    <h3><span class="part-label">Parte 2</span> Disegnare di tutto con Desmos</h3>
-                    <span class="card-objectives-title">Obiettivi:</span>
-                    <ul class="card-objectives">
-                        <li>Applicare la trasformata di Fourier.</li>
-                        <li>Rappresentare disegni con serie di Fourier.</li>
-                        <li>Controllare coefficienti tramite slider.</li>
-                    </ul>
-                    <span class="card-link">Vai all'attività</span>
-                </a>
-
-                <!-- Parte 3 -->
-                <a href="in-cammino-con-p5.html" class="card">
-                    <div class="difficulty">D (ALPINISMO DIFFICILE)</div>
-                    <h3><span class="part-label">Parte 3</span> In cammino con p5.js!</h3>
-                    <span class="card-objectives-title">Obiettivi:</span>
-                    <ul class="card-objectives">
-                        <li>Rappresentare elementi grafici in una web-app.</li>
-                        <li>Introdurre variabili e vettori in JavaScript.</li>
-                        <li>Visualizzare polinomi trigonometrici.</li>
-                    </ul>
-                    <span class="card-link">Vai all'attività</span>
-                </a>
-
-                <!-- Parte 4 -->
-                <a href="fourier-mano-libera.html" class="card">
-                    <div class="difficulty">TD (ALPINISMO MOLTO DIFFICILE)</div>
-                    <h3><span class="part-label">Parte 4</span> Fourier a mano libera</h3>
-                    <span class="card-objectives-title">Obiettivi:</span>
-                    <ul class="card-objectives">
-                        <li>Disegnare con il mouse.</li>
-                        <li>Rappresentare il disegno tramite serie di Fourier con trasformata discreta.</li>
-                    </ul>
-                    <span class="card-link">Vai all'attività</span>
-                </a>
+            <div class="cards">
+            <a class="box card" href="primi-passi-con-desmos.html" data-page="primi-passi-con-desmos">
+                <p class="level"><b>Parte 1</b><span>EE (escursionismo esperti)</span></p>
+                <h3>Primi passi con Desmos</h3>
+                <p>Curve parametriche, slider e punti che ruotano attorno a punti.</p>
+            </a>
+            <a class="box card" href="disegnare-di-tutto-con-desmos.html" data-page="disegnare-di-tutto-con-desmos">
+                <p class="level"><b>Parte 2</b><span>F (alpinismo facile)</span></p>
+                <h3>Disegnare di tutto con Desmos</h3>
+                <p>Dal disegno ai coefficienti di Fourier, e ritorno.</p>
+            </a>
+            <a class="box card" href="in-cammino-con-p5.html" data-page="in-cammino-con-p5">
+                <p class="level"><b>Parte 3</b><span>D (alpinismo difficile)</span></p>
+                <h3>In cammino con p5.js!</h3>
+                <p>Variabili e vettori in JavaScript, per vedere girare i punti.</p>
+            </a>
+            <a class="box card" href="fourier-mano-libera.html" data-page="fourier-mano-libera">
+                <p class="level"><b>Parte 4</b><span>TD (alpinismo molto difficile)</span></p>
+                <h3>Fourier a mano libera</h3>
+                <p>Disegnare con il mouse e ricostruire il disegno, con la trasformata discreta.</p>
+            </a>
             </div>
-        </section>
 
-        <section>
             <h2>Strumenti</h2>
-            <div class="app-grid">
-                <a href="https://bradwave.github.io/fourier-tools/drawxy/" class="app-card" target="_blank">
-                    <div class="app-card-header">
-                        <div class="app-card-icon">
-                            <img src="assets/icons/drawxy.svg" alt="icon">
-                        </div>
-                        <div class="app-card-title">DRAWXY</div>
-                    </div>
-                    <p>Disegna curve e ottieni le coordinate cartesiane e i coefficienti di Fourier.</p>
-                </a>
-
-                <a href="https://freehandfourier.matephis.com" class="app-card" target="_blank">
-                    <div class="app-card-header">
-                        <div class="app-card-icon">
-                            <img src="assets/icons/freehandfourier.svg" alt="icon">
-                        </div>
-                        <div class="app-card-title">FREEHANDFOURIER</div>
-                    </div>
-                    <p>Ricostruisci un disegno tramite la serie di Fourier.</p>
-                </a>
-
-                <a href="https://trigonopoly.matephis.com" class="app-card" target="_blank">
-                    <div class="app-card-header">
-                        <div class="app-card-icon">
-                            <!-- Adjusted size for this icon specifically -->
-                            <span class="material-symbols-outlined" style="font-size: 20px;">category</span>
-                        </div>
-                        <div class="app-card-title">TRIGONOPOLY</div>
-                    </div>
+            <div class="cards tools">
+            <a class="box card" href="https://bradwave.github.io/fourier-tools/drawxy/" target="_blank" rel="noopener">
+                <svg class="logo"><use href="#logo-drawxy"></use></svg>
+                <div>
+                    <h3>drawxy</h3>
+                    <p>Disegna curve e ottieni coordinate e coefficienti di Fourier.</p>
+                </div>
+            </a>
+            <a class="box card" href="https://freehandfourier.matephis.com" target="_blank" rel="noopener">
+                <svg class="logo"><use href="#logo-freehand"></use></svg>
+                <div>
+                    <h3>freehandfourier</h3>
+                    <p>Ricostruisci un disegno con la serie di Fourier.</p>
+                </div>
+            </a>
+            <a class="box card" href="https://trigonopoly.matephis.com" target="_blank" rel="noopener">
+                <svg class="logo"><use href="#logo-trigono"></use></svg>
+                <div>
+                    <h3>trigonopoly</h3>
                     <p>Esplora i polinomi trigonometrici.</p>
-                </a>
-
-                <a href="https://motus.matephis.com/2d/" class="app-card" target="_blank">
-                    <div class="app-card-header">
-                        <div class="app-card-icon">
-                            <img src="assets/icons/motus2d.svg" alt="icon">
-                        </div>
-                        <div class="app-card-title">MOTUS2D</div>
-                    </div>
-                    <p>Visualizza il moto in 2D.</p>
-                </a>
-
-                <a href="https://www.desmos.com" class="app-card" target="_blank">
-                    <div class="app-card-header">
-                        <div class="app-card-icon">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">functions</span>
-                        </div>
-                        <div class="app-card-title">DESMOS</div>
-                    </div>
+                </div>
+            </a>
+            <a class="box card" href="https://motus.matephis.com/2d/" target="_blank" rel="noopener">
+                <svg class="logo"><use href="#logo-motus"></use></svg>
+                <div>
+                    <h3>Motus 2D</h3>
+                    <p>Visualizza il moto nel piano.</p>
+                </div>
+            </a>
+            <a class="box card" href="https://www.desmos.com" target="_blank" rel="noopener">
+                <svg class="logo"><use href="#logo-desmos"></use></svg>
+                <div>
+                    <h3>Desmos</h3>
                     <p>Calcolatrice grafica avanzata.</p>
-                </a>
-
-                <a href="https://p5js.org" class="app-card" target="_blank">
-                    <div class="app-card-header">
-                        <div class="app-card-icon">
-                            <span class="material-symbols-outlined" style="font-size: 20px;">data_object</span>
-                        </div>
-                        <div class="app-card-title">P5.JS</div>
-                    </div>
-                    <p>Libreria JavaScript per il creative coding.</p>
-                </a>
+                </div>
+            </a>
+            <a class="box card" href="https://p5js.org" target="_blank" rel="noopener">
+                <svg class="logo"><use href="#logo-p5"></use></svg>
+                <div>
+                    <h3>p5.js</h3>
+                    <p>Libreria JavaScript per la programmazione creativa.</p>
+                </div>
+            </a>
             </div>
-        </section>
 
-        <section class="version-note">
-            <p style="font-size: 0.9rem; color: #666; text-align: center;">
-                <span class="material-symbols-outlined" style="font-size: 1em; vertical-align: middle;">history</span>
-                La versione precedente delle attività è disponibile su <a href="https://github.com/Bradwave/drawingfourier" target="_blank">GitHub</a> (tag <code>v1.0-december25</code>).
-            </p>
-            <p style="font-size: 0.75rem; color: #999; text-align: center; margin-top: 0.5rem;">
-                Per eseguire la versione precedente: clona il repository, quindi esegui <code>git checkout v1.0-december25</code>.
-            </p>
-        </section>
-
-        <footer>
-            <p>Dobbiamo sapere, sapremo.</p>
-            <cite>David Hilbert</cite>
-        </footer>
+            <p class="note">La versione precedente delle attività è su <a href="https://github.com/Bradwave/drawingfourier" target="_blank" rel="noopener">GitHub</a>, con il tag <code>v1.0-december25</code>.</p>
+        </main>
     </div>
+
+    <footer>Dobbiamo sapere, sapremo. — David Hilbert</footer>
+
+    <script src="assets/js/figures.js"></script>
+    <script>
+        // How many questions are ticked off in each part
+        for (const [page, { done, total }] of Object.entries(store.get('fatti') || {})) {
+            const level = document.querySelector(`[data-page="${page}"] .level b`);
+            if (level && done.length) level.textContent += ` · ${done.length}/${total}`;
+        }
+    </script>
 </body>
 
 </html>
