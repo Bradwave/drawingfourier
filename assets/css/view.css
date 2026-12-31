@@ -108,8 +108,14 @@ html:not(:has(.app-container)) {
     visibility: hidden !important;
 }
 
-.loading .ready {
+.loading .ready,
+.printing {
     position: relative;
+}
+
+/* Further down the page: not printed yet, but there for the keyboard and for a search */
+.unprinted {
+    opacity: 0;
 }
 
 /* What is printed, over a canvas or a box and exactly as large */

@@ -104,7 +104,7 @@ const { inDots, boxInDots } = (() => {
     // The title is there from the beginning. The ink is where the controls and the words will be
     function boxInDots(box, time = 550) {
         const edge = box.getBoundingClientRect(), x = edge.left + box.clientLeft, head = box.querySelector(':scope > .box-head');
-        const y = head?.offsetHeight ? head.getBoundingClientRect().bottom : edge.top + box.clientTop, bottom = Math.min(edge.top + box.clientTop + box.scrollHeight, innerHeight);
+        const y = head?.offsetHeight ? head.getBoundingClientRect().bottom : edge.top + box.clientTop, bottom = Math.min(edge.top + box.clientTop + box.scrollHeight, innerHeight * (box.closest('.sidebar') ? 1 : 2)); // the page may be scrolled meanwhile
         return print({ left: 0, top: y - edge.top - box.clientTop, width: box.clientWidth, height: bottom - y }, time, true, (ctx, colour) => {
             const at = ({ left, top, width, height }) => [left - x, top - y, width, height];
             ctx.fillStyle = colour('--border');
@@ -133,6 +133,30 @@ function printFigures(canvases) {
         }
     }, { threshold: 0.25 });
     for (const canvas of canvases) seen.observe(canvas);
+}
+
+// The words further down are printed when they are reached, also if that happens while the page is still loading
+function printWhenSeen(parts) {
+    const show = async (part, delay) => {
+        await new Promise(done => setTimeout(done, delay));
+        await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); // a figure draws itself first
+        part.classList.toggle('ready', document.documentElement.classList.contains('loading'));
+        part.classList.add('printing');
+        part.classList.remove('unprinted');
+        await boxInDots(part, 420);
+        part.classList.remove('printing');
+    };
+    const reached = new IntersectionObserver(entries => {
+        entries.filter(entry => entry.isIntersecting).forEach(({ target }, i) => {
+            reached.unobserve(target);
+            show(target, Math.min(i * 70, 420));
+        });
+    });
+    for (const part of parts) {
+        part.classList.add('unprinted');
+        reached.observe(part);
+    }
+    addEventListener('beforeprint', () => parts.forEach(part => part.classList.remove('unprinted')));
 }
 
 /* ---- Loading ---- */
@@ -211,9 +235,10 @@ function printFigures(canvases) {
         const figures = new Set(document.querySelectorAll('figure[data-figure] canvas'));
         if (!still) {
             const parts = document.querySelectorAll('[data-print] > :not(.cards)');
-            for (const part of parts) if (!seen(part)) part.classList.add('ready'); // no one waits for what is out of sight
+            const later = [...parts].filter(part => !seen(part));
             const boxes = [...document.querySelectorAll('.app-container .box, .cards > *, [data-print] > :not(.cards)')].filter(seen);
-            for (const canvas of figures) if (boxes.some(box => box.contains(canvas))) figures.delete(canvas);
+            printWhenSeen(later);
+            for (const canvas of figures) if ([...boxes, ...later].some(box => box.contains(canvas))) figures.delete(canvas);
             await fillControls(boxes.filter(box => box.closest('.sidebar')));
             await drawn;
             mark?.remove();
