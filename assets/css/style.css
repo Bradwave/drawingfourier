@@ -412,7 +412,7 @@ input[type="checkbox"]:checked {
     align-self: start;
     max-height: calc(100vh - 2.8rem);
     padding: 2rem 0.5rem 1.5rem 0;
-    overflow: hidden auto;
+    overflow: hidden scroll;
     font-size: 0.87rem;
     line-height: 1.35;
 }
@@ -1132,7 +1132,8 @@ main > .goals li {
     max-height: 9rem;
     margin: 0;
     padding: 0.5rem var(--inset);
-    overflow: auto;
+    overflow: hidden scroll;
+    overflow-wrap: anywhere;
     border: 0;
     border-top: 1px solid var(--border);
     font: 0.78rem/1.6 var(--mono);
