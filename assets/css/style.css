@@ -1280,7 +1280,7 @@ main > .goals li {
     height: 8.5rem;
     padding: 0.6rem var(--inset) 0.3rem;
     border-top: 1px solid var(--border);
-    touch-action: none;
+    touch-action: pan-y;
 }
 
 .bars button {
@@ -1486,6 +1486,38 @@ main > .goals li {
     text-decoration: underline;
     text-underline-offset: 3px;
     color: var(--accent);
+}
+
+/* Fingers: larger fields and buttons. Under 16 pixels an iPhone zooms the page to write in a field */
+@media (pointer: coarse) {
+    .fields input,
+    .lists input,
+    .verify input,
+    .steps input,
+    .answer {
+        font-size: 16px;
+    }
+
+    .fields input,
+    .lists input,
+    .verify input {
+        height: 2.3rem;
+    }
+
+    .steps input {
+        width: 4.2rem;
+        height: 2.1rem;
+    }
+
+    .btn {
+        min-height: 2.2rem;
+    }
+
+    .pen {
+        width: 1.9rem;
+        height: 1.9rem;
+        vertical-align: -0.55rem;
+    }
 }
 
 /* On paper: only the text */
